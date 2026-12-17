@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PEMUJIAN — Startorch Academy Appreciation Terminal</title>
-  <meta name="description" content="Web Pemujian interaktif bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine. Bagian dari seri Pe-tools." />
+  <title>PEMUJIAN — PE-LAB // Startorch Academy</title>
+  <meta name="description" content="PEMUJIAN — Eksperimen dari PE-LAB (Persona Experiment - Lab) bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine." />
   <link rel="icon" type="image/png" href="FleetSnowfluff-Favicon.png" />
 
   <!-- Fonts: Fredoka (playful campus display), Plus Jakarta Sans (clean readable dialogue), JetBrains Mono (academy telemetry) -->
@@ -31,15 +31,15 @@
     <!-- Top Campus Bar -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-emblem-wrap" title="Startorch Academy">
+        <div class="brand-emblem-wrap" title="Startorch Academy · PE-LAB">
           <img src="Startorch_Academy_Emblem.webp" alt="Startorch Academy Emblem" class="brand-emblem" />
         </div>
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-title">PEMUJIAN</h1>
-            <span class="brand-pill">PE-TOOLS</span>
+            <span class="brand-pill" title="Persona Experiment - Lab">PE-LAB</span>
           </div>
-          <p class="brand-sub">Startorch Academy · Lahai-Roi</p>
+          <p class="brand-sub">Persona Experiment - Lab · Startorch Academy</p>
         </div>
       </div>
 
@@ -66,6 +66,11 @@
           <img src="FleetSnowfluff-Favicon.png" alt="" class="chip-avatar" />
           <span id="student-name-display">Resonator</span>
           <span class="chip-edit">✎</span>
+        </button>
+
+        <button type="button" id="btn-journal" class="icon-btn icon-btn-badge" title="Jurnal Pujian (Riwayat & Favorit)">
+          <span>📖</span>
+          <span class="mini-count" id="fav-count-badge">0</span>
         </button>
 
         <button type="button" id="btn-zoom" class="icon-btn" title="Ganti framing (Portrait / Full)">
@@ -98,7 +103,7 @@
       </button>
 
       <!-- Live2D Spine WebGL Stage -->
-      <div class="l2d-container" id="l2d-container" title="Klik karakter untuk interaksi!">
+      <div class="l2d-container" id="l2d-container" title="Klik untuk interaksi · Drag untuk geser · Scroll untuk zoom · Double-klik untuk reset">
         <canvas id="spine-canvas"></canvas>
 
         <!-- Loading Overlay -->
@@ -106,12 +111,12 @@
           <div class="loader-ring">
             <img src="FleetSnowfluff-Favicon.png" alt="" class="loader-mascot" />
           </div>
-          <p class="loader-text" id="loader-text">Menghubungkan ke Terminal Startorch...</p>
+          <p class="loader-text" id="loader-text">Menghubungkan ke Terminal PE-LAB...</p>
           <span class="loader-hint" id="loader-hint">Memuat Live2D Spine</span>
         </div>
 
-        <!-- Tap Hint -->
-        <div class="tap-hint" id="tap-hint">✨ Klik karakter untuk interaksi</div>
+        <!-- Interactive Stage Hint -->
+        <div class="tap-hint" id="tap-hint">✨ Klik untuk puji · Drag geser · Scroll zoom</div>
       </div>
 
       <!-- Overdrive Group Chat Overlay (Triggered at 100%) -->
@@ -119,7 +124,7 @@
         <div class="overdrive-card">
           <div class="overdrive-header">
             <div class="overdrive-title-group">
-              <span class="overdrive-badge">⚡ STARTORCH OVERDRIVE</span>
+              <span class="overdrive-badge">⚡ PE-LAB · STARTORCH OVERDRIVE</span>
               <h2 class="overdrive-title">#pujian-darurat-kampus</h2>
             </div>
             <button type="button" id="btn-close-overdrive" class="btn-close-round" aria-label="Tutup Overdrive">✕</button>
@@ -151,7 +156,7 @@
           </div>
         </div>
 
-        <div class="dialogue-body" id="dialogue-body" title="Klik untuk menampilkan teks penuh">
+        <div class="dialogue-body" id="dialogue-body" title="Klik untuk menampilkan teks penuh atau pujian baru">
           <p class="dialogue-text" id="dialogue-text">
             Mempersiapkan pujian khusus untukmu di Startorch Academy...
           </p>
@@ -168,19 +173,37 @@
             💬 Lagi dari <span id="same-char-label">Aemeath</span>
           </button>
 
-          <button type="button" id="btn-make-card" class="btn-outline" title="Cetak Kartu Apresiasi Startorch PNG">
-            🪪 Kartu Pujian
-          </button>
+          <div class="dialogue-tools-right">
+            <button type="button" id="btn-fav-quote" class="btn-icon-soft" title="Simpan pujian ini ke Favorit">
+              <span id="fav-heart-icon">🤍</span>
+            </button>
+            <button type="button" id="btn-make-card" class="btn-outline" title="Cetak Kartu Apresiasi Startorch PNG">
+              🪪 Kartu Pujian
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- 12-Character Roster Strip -->
+      <!-- Upgraded 12-Character Portrait Roster Selector -->
       <div class="roster-wrap">
         <div class="roster-header">
-          <span class="roster-title">🎓 WARGA STARTORCH ACADEMY (12)</span>
-          <span class="roster-tip">Pilih karakter favoritmu atau pakai ← / →</span>
+          <div class="roster-title-group">
+            <span class="roster-title">🎓 WARGA STARTORCH ACADEMY</span>
+            <span class="roster-progress-pill" id="roster-progress-pill" title="Jumlah warga yang sudah memujimu">1 / 12 Terkumpul</span>
+          </div>
+          <div class="roster-header-actions">
+            <span class="roster-tip">Pakai ← / → untuk pindah</span>
+            <button type="button" id="btn-open-directory" class="btn-directory">
+              📋 Direktori Warga
+            </button>
+          </div>
         </div>
-        <div class="roster-strip" id="roster-strip" role="listbox" aria-label="Daftar Karakter Startorch Academy"></div>
+
+        <div class="roster-carousel">
+          <button type="button" id="btn-roster-prev" class="roster-nav" aria-label="Geser kiri">‹</button>
+          <div class="roster-strip" id="roster-strip" role="listbox" aria-label="Daftar Karakter Startorch Academy"></div>
+          <button type="button" id="btn-roster-next" class="roster-nav" aria-label="Geser kanan">›</button>
+        </div>
       </div>
     </section>
   </div>
@@ -191,14 +214,14 @@
       <div class="id-card-banner">
         <img src="Startorch_Academy_Emblem.webp" alt="" class="id-banner-emblem" />
         <div>
-          <span class="id-banner-tag">STARTORCH ACADEMY · LAHAI-ROI</span>
+          <span class="id-banner-tag">PE-LAB · PERSONA EXPERIMENT - LAB</span>
           <h2 class="id-banner-title">Kartu Akses Pemujian</h2>
         </div>
       </div>
 
       <form id="form-name" class="modal-form">
         <p class="modal-desc">
-          Selamat datang di <strong>Pemujian</strong>! Masukin nama panggilanmu biar semua karakter Startorch Academy bisa muji kamu langsung pakai namamu.
+          Selamat datang di <strong>PEMUJIAN</strong> (seri <strong>PE-LAB</strong>)! Masukin nama panggilanmu biar semua 12 warga Startorch Academy bisa muji kamu langsung pakai namamu.
         </p>
 
         <label class="input-label" for="input-student-name">Nama Panggilanmu</label>
@@ -216,6 +239,35 @@
           <button type="submit" class="btn-primary">Masuk Akademi ✨</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Full 12-Character Campus Directory Modal -->
+  <div class="modal-backdrop" id="modal-directory" aria-hidden="true">
+    <div class="modal-box modal-directory-box">
+      <div class="modal-head">
+        <div>
+          <h3>🎓 Direktori Warga Startorch Academy</h3>
+          <p class="modal-sub" id="directory-subtitle">Pilih siapa yang kamu mau dengar pujiannya hari ini</p>
+        </div>
+        <button type="button" id="btn-close-directory" class="btn-close-round" aria-label="Tutup">✕</button>
+      </div>
+      <div class="directory-grid" id="directory-grid"></div>
+    </div>
+  </div>
+
+  <!-- Praise Journal (History & Favorites) Modal -->
+  <div class="modal-backdrop" id="modal-journal" aria-hidden="true">
+    <div class="modal-box modal-journal-box">
+      <div class="modal-head">
+        <h3>📖 Jurnal Pujian PE-LAB</h3>
+        <button type="button" id="btn-close-journal" class="btn-close-round" aria-label="Tutup">✕</button>
+      </div>
+      <div class="journal-tabs">
+        <button type="button" class="journal-tab is-active" data-tab="favorites">❤️ Favorit (<span id="tab-fav-count">0</span>)</button>
+        <button type="button" class="journal-tab" data-tab="history">🕒 Riwayat Terbaru</button>
+      </div>
+      <div class="journal-list" id="journal-list"></div>
     </div>
   </div>
 
@@ -241,7 +293,7 @@
   <div class="modal-backdrop" id="modal-card" aria-hidden="true">
     <div class="modal-box modal-card-box">
       <div class="modal-head">
-        <h3>🪪 Kartu Apresiasi Startorch Academy</h3>
+        <h3>🪪 Kartu Apresiasi PE-LAB // Startorch</h3>
         <button type="button" id="btn-close-card" class="btn-close-round" aria-label="Tutup">✕</button>
       </div>
       <div class="card-preview-wrap">

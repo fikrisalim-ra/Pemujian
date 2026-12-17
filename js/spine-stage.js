@@ -1,10 +1,13 @@
 /* ==========================================================================
-   spine-stage.js — Spine 4.1 WebGL Renderer with Caching & Smart Auto-Framing
-   Loads .atlas + .skel + multi-page .webp textures lazily and caches them.
+   spine-stage.js — Spine 4.1 WebGL Renderer (PMA Fixed + Pan/Zoom + Caching)
+   - Fixes facial dark-seam artifact on F-Rover, M-Rover, Rebecca & Chisa via
+     premultipliedAlpha = true with DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL.
+   - Logs skeletonData.animations on load for diagnostic visibility.
+   - Supports smooth pointer parallax, scroll zoom, drag pan, and HD snapshots.
    ========================================================================== */
 
 window.StartorchSpineStage = (() => {
-  const cache = new Map(); // charId -> { skeletonData, atlas, bounds }
+  const cache = new Map(); // charId -> { skeletonData, atlas, bounds, defaultAnim }
   const thumbnailCache = new Map(); // charId -> dataURL
 
   let canvas = null;
@@ -22,8 +25,9 @@ window.StartorchSpineStage = (() => {
   let loadToken = 0;
 
   let lastTime = 0;
-  let rafId = null;
   let zoomMode = 'portrait'; // 'portrait' | 'full'
+  let userZoom = 1.0;        // 0.65 (zoom in) .. 1.45 (zoom out)
+  let userPan = { x: 0, y: 0 };
   let pointerOffset = { x: 0, y: 0 };
   let smoothPointer = { x: 0, y: 0 };
 
@@ -41,17 +45,23 @@ window.StartorchSpineStage = (() => {
       throw new Error('WebGL tidak tersedia di browser ini.');
     }
 
+    // Critical fix: Wuthering Waves Spine WebP textures are pre-multiplied alpha (PMA),
+    // even when .atlas omits `pma:true`. Prevent WebGL from double-multiplying alpha
+    // during upload and tell SkeletonRenderer to blend with ONE / ONE_MINUS_SRC_ALPHA.
+    spine.GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
     shader = spine.Shader.newTwoColoredTextured(context);
     batcher = new spine.PolygonBatcher(context, true);
     skeletonRenderer = new spine.SkeletonRenderer(context, true);
-    skeletonRenderer.premultipliedAlpha = false;
+    skeletonRenderer.premultipliedAlpha = true;
     mvp = new spine.Matrix4();
 
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
     lastTime = performance.now() / 1000;
-    rafId = requestAnimationFrame(renderLoop);
+    requestAnimationFrame(renderLoop);
   }
 
   function resizeCanvas() {
@@ -85,7 +95,7 @@ window.StartorchSpineStage = (() => {
     const atlasUrl = `${baseDir}/${charConfig.atlasFile}`;
     const skelUrl = `${baseDir}/${charConfig.skelFile}`;
 
-    if (onProgress) onProgress('Mengunduh data skeleton & atlas...');
+    if (onProgress) onProgress('Mengunduh skeleton & atlas Spine 4.1...');
 
     const [atlasRes, skelRes] = await Promise.all([
       fetch(encodeURI(atlasUrl)),
@@ -106,11 +116,11 @@ window.StartorchSpineStage = (() => {
       onProgress(`Memuat ${atlas.pages.length} tekstur HD Live2D...`);
     }
 
-    // Load all texture pages in parallel (handles Hiyuki 2-page & Lynae 3-page seamlessly)
     const images = await Promise.all(
       atlas.pages.map((page) => loadImage(`${baseDir}/${page.name}`))
     );
 
+    spine.GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     atlas.pages.forEach((page, idx) => {
       const texture = new spine.GLTexture(context, images[idx], false);
@@ -122,6 +132,13 @@ window.StartorchSpineStage = (() => {
     const attachmentLoader = new spine.AtlasAttachmentLoader(atlas);
     const skeletonBinary = new spine.SkeletonBinary(attachmentLoader);
     const skeletonData = skeletonBinary.readSkeletonData(new Uint8Array(skelBuffer));
+
+    // Diagnostic animation list log (helpful for Spine inspection across all characters)
+    const animList = skeletonData.animations.map((a) => `${a.name} (${a.duration.toFixed(2)}s)`);
+    console.info(
+      `[PE-LAB Spine] ${charConfig.name} (${charConfig.id}) | ver ${skeletonData.version} | animations:`,
+      animList
+    );
 
     // Measure accurate bounds on first frame of idle animation
     const probeSkeleton = new spine.Skeleton(skeletonData);
@@ -159,7 +176,6 @@ window.StartorchSpineStage = (() => {
     const token = ++loadToken;
     const asset = await fetchCharacterAsset(charConfig, onProgress);
 
-    // Abort if user switched to another character while loading
     if (token !== loadToken) return false;
 
     const skeleton = new spine.Skeleton(asset.skeletonData);
@@ -178,12 +194,13 @@ window.StartorchSpineStage = (() => {
     currentSkeleton = skeleton;
     currentState = state;
     currentBounds = asset.bounds;
+    resetView();
 
-    // Render one frame immediately and capture a mini thumbnail for the roster strip
     resizeCanvas();
     drawFrame(0);
 
-    if (onThumbnail && !thumbnailCache.has(charConfig.id)) {
+    // Only auto-capture thumbnail if character doesn't already have a dedicated static thumbnail
+    if (onThumbnail && !charConfig.thumbnail && !thumbnailCache.has(charConfig.id)) {
       const thumb = captureMiniThumbnail();
       if (thumb) {
         thumbnailCache.set(charConfig.id, thumb);
@@ -198,15 +215,14 @@ window.StartorchSpineStage = (() => {
     if (!canvas || canvas.width < 10 || canvas.height < 10) return null;
     try {
       const out = document.createElement('canvas');
-      out.width = 72;
-      out.height = 72;
+      out.width = 96;
+      out.height = 96;
       const ctx2d = out.getContext('2d');
-      // Crop around upper-center where character face/bust sits
-      const cropSize = Math.min(canvas.width, canvas.height) * 0.44;
+      const cropSize = Math.min(canvas.width, canvas.height) * 0.42;
       const sx = (canvas.width - cropSize) * 0.5;
       const sy = canvas.height * 0.08;
-      ctx2d.drawImage(canvas, sx, sy, cropSize, cropSize, 0, 0, 72, 72);
-      return out.toDataURL('image/webp', 0.85);
+      ctx2d.drawImage(canvas, sx, sy, cropSize, cropSize, 0, 0, 96, 96);
+      return out.toDataURL('image/webp', 0.88);
     } catch {
       return null;
     }
@@ -223,13 +239,41 @@ window.StartorchSpineStage = (() => {
     pointerOffset.y = Math.max(-1, Math.min(1, ny));
   }
 
+  function adjustZoom(deltaFactor) {
+    userZoom = Math.max(0.55, Math.min(1.5, userZoom * deltaFactor));
+    return userZoom;
+  }
+
+  function adjustPan(dxPx, dyPx) {
+    if (!currentBounds || !canvas || canvas.height === 0) return;
+    const worldPerPx = (currentBounds.height * getEffectiveScale()) / canvas.clientHeight;
+    userPan.x = Math.max(-currentBounds.width * 0.35, Math.min(currentBounds.width * 0.35, userPan.x - dxPx * worldPerPx));
+    userPan.y = Math.max(-currentBounds.height * 0.35, Math.min(currentBounds.height * 0.35, userPan.y + dyPx * worldPerPx));
+  }
+
+  function resetView() {
+    userZoom = 1.0;
+    userPan.x = 0;
+    userPan.y = 0;
+  }
+
   function toggleZoomMode() {
     zoomMode = zoomMode === 'portrait' ? 'full' : 'portrait';
+    resetView();
     return zoomMode;
   }
 
   function getZoomMode() {
     return zoomMode;
+  }
+
+  function getEffectiveScale() {
+    const frameCfg = (currentChar && currentChar.framing) || {};
+    const isPortrait = zoomMode === 'portrait';
+    const baseZoom = isPortrait
+      ? (frameCfg.portraitScale || 0.72)
+      : (frameCfg.fullScale || 1.06);
+    return baseZoom * userZoom;
   }
 
   function computeCamera() {
@@ -239,13 +283,8 @@ window.StartorchSpineStage = (() => {
     const canvasH = canvas.height || 1;
     const aspect = canvasW / canvasH;
 
-    // Portrait mode focuses nicely on upper body + face; Full mode shows entire Live2D art
     const isPortrait = zoomMode === 'portrait';
-    const baseZoom = isPortrait
-      ? (frameCfg.portraitScale || 0.72)
-      : (frameCfg.fullScale || 1.06);
-
-    const viewH = b.height * baseZoom;
+    const viewH = b.height * getEffectiveScale();
     const viewW = viewH * aspect;
 
     const xBias = frameCfg.xOffset || 0;
@@ -253,8 +292,8 @@ window.StartorchSpineStage = (() => {
       ? (frameCfg.portraitYOffset ?? 0.14)
       : (frameCfg.fullYOffset ?? 0.01);
 
-    const centerX = b.x + b.width * 0.5 + b.width * xBias - smoothPointer.x * (b.width * 0.018);
-    const centerY = b.y + b.height * 0.5 + b.height * yBias + smoothPointer.y * (b.height * 0.012);
+    const centerX = b.x + b.width * 0.5 + b.width * xBias + userPan.x - smoothPointer.x * (b.width * 0.016);
+    const centerY = b.y + b.height * 0.5 + b.height * yBias + userPan.y + smoothPointer.y * (b.height * 0.011);
 
     mvp.ortho2d(
       centerX - viewW * 0.5,
@@ -304,7 +343,7 @@ window.StartorchSpineStage = (() => {
       drawFrame(delta);
     }
 
-    rafId = requestAnimationFrame(renderLoop);
+    requestAnimationFrame(renderLoop);
   }
 
   function triggerBounce() {
@@ -323,6 +362,9 @@ window.StartorchSpineStage = (() => {
     showCharacter,
     captureSnapshot,
     setPointerNormalized,
+    adjustZoom,
+    adjustPan,
+    resetView,
     toggleZoomMode,
     getZoomMode,
     triggerBounce,

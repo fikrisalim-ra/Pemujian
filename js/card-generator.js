@@ -1,11 +1,12 @@
 /* ==========================================================================
-   card-generator.js — Official Startorch Academy Appreciation Card PNG Maker
+   card-generator.js — Official PE-LAB // Startorch Academy Appreciation Card
    Composites active Campus BG + Live2D WebGL snapshot + Emblem + Praise Quote
    ========================================================================== */
 
 window.StartorchCardGenerator = (() => {
   function loadImage(src) {
     return new Promise((resolve) => {
+      if (!src) return resolve(null);
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
@@ -75,7 +76,7 @@ window.StartorchCardGenerator = (() => {
     // Soft academy gradient overlay
     const overlay = ctx.createLinearGradient(0, 0, W, H);
     overlay.addColorStop(0, 'rgba(15, 24, 40, 0.42)');
-    overlay.addColorStop(0.55, 'rgba(15, 24, 40, 0.25)');
+    overlay.addColorStop(0.55, 'rgba(15, 24, 40, 0.24)');
     overlay.addColorStop(1, 'rgba(15, 24, 40, 0.68)');
     ctx.fillStyle = overlay;
     ctx.fillRect(0, 0, W, H);
@@ -99,14 +100,14 @@ window.StartorchCardGenerator = (() => {
 
     // 3. Left-side Frosted Academy Appreciation Card Panel
     const px = 48;
-    const py = 46;
-    const pw = 665;
-    const ph = H - 92;
+    const py = 44;
+    const pw = 668;
+    const ph = H - 88;
 
     ctx.save();
     drawRoundedRect(ctx, px, py, pw, ph, 28);
     ctx.fillStyle = 'rgba(255, 253, 248, 0.94)';
-    ctx.shadowColor = 'rgba(10, 18, 30, 0.32)';
+    ctx.shadowColor = 'rgba(10, 18, 30, 0.34)';
     ctx.shadowBlur = 32;
     ctx.shadowOffsetY = 12;
     ctx.fill();
@@ -135,8 +136,8 @@ window.StartorchCardGenerator = (() => {
     }
 
     ctx.fillStyle = '#4b586e';
-    ctx.font = '700 15px "JetBrains Mono", monospace';
-    ctx.fillText('STARTORCH ACADEMY · SERTIFIKAT PEMUJIAN', px + 96, py + 54);
+    ctx.font = '700 14px "JetBrains Mono", monospace';
+    ctx.fillText('PE-LAB // STARTORCH ACADEMY · SERTIFIKAT PEMUJIAN', px + 96, py + 53);
 
     ctx.fillStyle = '#1b2432';
     ctx.font = '700 28px "Fredoka", sans-serif';
@@ -155,14 +156,15 @@ window.StartorchCardGenerator = (() => {
     ctx.font = '700 84px Georgia, serif';
     ctx.fillText('“', px + 28, py + 196);
 
-    // Quote Body
+    // Quote Body (auto-adjust font slightly if long)
+    const fontSize = quote.length > 210 ? 22 : 24;
+    const lineHeight = quote.length > 210 ? 34 : 37;
     ctx.fillStyle = '#1b2432';
-    ctx.font = '600 25px "Plus Jakarta Sans", sans-serif';
+    ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
     const lines = wrapText(ctx, quote, pw - 92);
-    const maxLines = 7;
-    const visibleLines = lines.slice(0, maxLines);
-    visibleLines.forEach((line, idx) => {
-      ctx.fillText(line, px + 46, py + 192 + idx * 38);
+    const maxLines = 8;
+    lines.slice(0, maxLines).forEach((line, idx) => {
+      ctx.fillText(line, px + 46, py + 188 + idx * lineHeight);
     });
 
     // Character Signature Footer

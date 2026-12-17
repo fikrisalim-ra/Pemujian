@@ -1,6 +1,9 @@
 /* ==========================================================================
-   app.js — Main Interactive Controller for PEMUJIAN (Startorch Academy)
-   Coordinates Spine Live2D, Dynamic Backgrounds, Typewriter, Overdrive & FX
+   app.js — Main Interactive Controller for PEMUJIAN (PE-LAB // Startorch)
+   - Portrait Roster & Full Campus Directory with static thumbnails + auto-cap
+   - Praise Journal (Favorites & Recent History persisted in localStorage)
+   - Live2D Interactive Drag-to-Pan, Scroll-to-Zoom, Double-Click Reset, Tap
+   - 12/12 Citizen Collection Progress + URL Deep-Link (?char=id)
    ========================================================================== */
 
 (() => {
@@ -8,12 +11,27 @@
     name: 'pemujian_student_name_v1',
     count: 'pemujian_praise_count_v1',
     sfx: 'pemujian_sfx_enabled_v1',
-    autoBg: 'pemujian_auto_bg_v1'
+    autoBg: 'pemujian_auto_bg_v1',
+    metChars: 'pemujian_met_chars_v1',
+    favorites: 'pemujian_favorites_v1',
+    history: 'pemujian_history_v1'
   };
+
+  function safeParseJson(raw, fallback) {
+    try {
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
 
   const state = {
     studentName: localStorage.getItem(STORAGE_KEYS.name) || '',
     praiseCount: parseInt(localStorage.getItem(STORAGE_KEYS.count) || '0', 10) || 0,
+    metChars: new Set(safeParseJson(localStorage.getItem(STORAGE_KEYS.metChars), [])),
+    favorites: safeParseJson(localStorage.getItem(STORAGE_KEYS.favorites), []),
+    history: safeParseJson(localStorage.getItem(STORAGE_KEYS.history), []),
+    capturedThumbs: new Map(),
     resonance: 0,
     mood: 'all',
     currentCharIndex: 0,
@@ -22,6 +40,7 @@
     autoBg: localStorage.getItem(STORAGE_KEYS.autoBg) !== 'false',
     currentBgId: 'square',
     activeBgLayer: 'a',
+    journalTab: 'favorites',
     typingTimer: null,
     isTyping: false,
     fullTypedText: '',
@@ -52,6 +71,8 @@
 
     studentNameDisplay: document.getElementById('student-name-display'),
     btnStudentId: document.getElementById('btn-student-id'),
+    btnJournal: document.getElementById('btn-journal'),
+    favCountBadge: document.getElementById('fav-count-badge'),
     btnZoom: document.getElementById('btn-zoom'),
     zoomIcon: document.getElementById('zoom-icon'),
     btnBgPicker: document.getElementById('btn-bg-picker'),
@@ -69,9 +90,29 @@
     sameCharLabel: document.getElementById('same-char-label'),
     btnPraiseRandom: document.getElementById('btn-praise-random'),
     btnPraiseSame: document.getElementById('btn-praise-same'),
+    btnFavQuote: document.getElementById('btn-fav-quote'),
+    favHeartIcon: document.getElementById('fav-heart-icon'),
     btnMakeCard: document.getElementById('btn-make-card'),
     moodPills: Array.from(document.querySelectorAll('.mood-pill')),
+
     rosterStrip: document.getElementById('roster-strip'),
+    rosterProgressPill: document.getElementById('roster-progress-pill'),
+    btnOpenDirectory: document.getElementById('btn-open-directory'),
+    btnRosterPrev: document.getElementById('btn-roster-prev'),
+    btnRosterNext: document.getElementById('btn-roster-next'),
+
+    // Directory Modal
+    modalDirectory: document.getElementById('modal-directory'),
+    btnCloseDirectory: document.getElementById('btn-close-directory'),
+    directorySubtitle: document.getElementById('directory-subtitle'),
+    directoryGrid: document.getElementById('directory-grid'),
+
+    // Journal Modal
+    modalJournal: document.getElementById('modal-journal'),
+    btnCloseJournal: document.getElementById('btn-close-journal'),
+    journalTabs: Array.from(document.querySelectorAll('.journal-tab')),
+    tabFavCount: document.getElementById('tab-fav-count'),
+    journalList: document.getElementById('journal-list'),
 
     // Overdrive
     overdriveOverlay: document.getElementById('overdrive-overlay'),
@@ -112,6 +153,10 @@
     return window.STARTORCH_CHARACTERS[state.currentCharIndex];
   }
 
+  function getCharAvatarSrc(char) {
+    return char.thumbnail || state.capturedThumbs.get(char.id) || null;
+  }
+
   function escapeHtml(str) {
     return str
       .replace(/&/g, '&amp;')
@@ -130,7 +175,7 @@
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => {
       el.toast.classList.remove('is-show');
-    }, 2400);
+    }, 2600);
   }
 
   /* ---------- Particle Effects (Ambient Snow/Stars + Burst Confetti) ---------- */
@@ -187,7 +232,6 @@
     function loop() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Ambient Startorch stars/snow
       for (const p of ambient) {
         p.x += p.vx + Math.sin(p.phase) * 0.18;
         p.y += p.vy;
@@ -208,7 +252,6 @@
         ctx.restore();
       }
 
-      // Celebratory bursts
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
         b.x += b.vx;
@@ -270,7 +313,6 @@
     prevLayer.classList.remove('is-active');
     state.activeBgLayer = state.activeBgLayer === 'a' ? 'b' : 'a';
 
-    // Update active indicator inside BG modal
     document.querySelectorAll('.bg-option').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.bgId === bg.id);
     });
@@ -278,6 +320,152 @@
     if (manual) {
       showToast(`🏫 Lokasi pindah ke ${bg.name}`);
     }
+  }
+
+  /* ---------- Collection, Favorites & History Journal ---------- */
+
+  function markCharMet(charId) {
+    const hadBefore = state.metChars.has(charId);
+    if (!hadBefore) {
+      state.metChars.add(charId);
+      localStorage.setItem(STORAGE_KEYS.metChars, JSON.stringify([...state.metChars]));
+      updateCollectionUI();
+
+      if (state.metChars.size === window.STARTORCH_CHARACTERS.length) {
+        showToast('🎉 Koleksi Lengkap! Semua 12 Warga Startorch sudah memujimu!');
+        fx.spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.35, ['#fbbf24', '#74e39a', '#ff6ba9', '#38bdf8'], 42);
+      }
+    }
+  }
+
+  function updateCollectionUI() {
+    const total = window.STARTORCH_CHARACTERS.length;
+    const count = state.metChars.size;
+    el.rosterProgressPill.textContent = `${count} / ${total} Terkumpul`;
+    el.directorySubtitle.textContent = `${count} dari ${total} warga Startorch sudah memujimu · Pilih siapa yang mau kamu sapa`;
+
+    document.querySelectorAll('.roster-chip').forEach((chip) => {
+      chip.classList.toggle('is-met', state.metChars.has(chip.dataset.charId));
+    });
+  }
+
+  function pushHistory(char, quote) {
+    const entry = {
+      id: `${char.id}:${quote}`,
+      charId: char.id,
+      charName: char.name,
+      accent: char.accent,
+      quote,
+      ts: Date.now()
+    };
+    state.history = [entry, ...state.history.filter((h) => h.id !== entry.id)].slice(0, 30);
+    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+  }
+
+  function isCurrentQuoteFavorited() {
+    const char = getCurrentChar();
+    const key = `${char.id}:${state.currentQuote}`;
+    return state.favorites.some((f) => f.id === key);
+  }
+
+  function updateFavUI() {
+    const saved = isCurrentQuoteFavorited();
+    el.btnFavQuote.classList.toggle('is-saved', saved);
+    el.favHeartIcon.textContent = saved ? '❤️' : '🤍';
+
+    const count = state.favorites.length;
+    el.favCountBadge.textContent = count;
+    el.favCountBadge.classList.toggle('is-zero', count === 0);
+    el.tabFavCount.textContent = count;
+  }
+
+  function toggleCurrentFavorite() {
+    state.hasInteracted = true;
+    const char = getCurrentChar();
+    if (!state.currentQuote) return;
+    const key = `${char.id}:${state.currentQuote}`;
+    const exists = state.favorites.findIndex((f) => f.id === key);
+
+    if (exists !== -1) {
+      state.favorites.splice(exists, 1);
+      showToast('🤍 Dihapus dari Jurnal Favorit');
+    } else {
+      state.favorites.unshift({
+        id: key,
+        charId: char.id,
+        charName: char.name,
+        accent: char.accent,
+        quote: state.currentQuote,
+        ts: Date.now()
+      });
+      state.favorites = state.favorites.slice(0, 60);
+      window.StartorchAudio.playTap();
+      showToast('❤️ Tersimpan di Jurnal Pujian Favorit!');
+    }
+
+    localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites));
+    updateFavUI();
+  }
+
+  function renderJournalList() {
+    const items = state.journalTab === 'favorites' ? state.favorites : state.history;
+    el.journalList.innerHTML = '';
+
+    if (items.length === 0) {
+      const emptyMsg =
+        state.journalTab === 'favorites'
+          ? 'Belum ada pujian favorit. Klik tombol 🤍 di kotak dialog untuk menyimpan pujian yang paling bikin kamu senyum!'
+          : 'Belum ada riwayat pujian di sesi ini.';
+      el.journalList.innerHTML = `<div class="journal-empty">${emptyMsg}</div>`;
+      return;
+    }
+
+    items.forEach((item) => {
+      const card = document.createElement('div');
+      card.className = 'journal-item';
+      card.style.setProperty('--item-color', item.accent || '#ff6ba9');
+      card.innerHTML = `
+        <div class="journal-item-head">
+          <span class="journal-item-char">${escapeHtml(item.charName)}</span>
+          <div class="journal-item-actions">
+            <button type="button" class="journal-mini-btn" data-act="copy">📋 Salin</button>
+            <button type="button" class="journal-mini-btn" data-act="visit">✨ Sapa</button>
+            ${state.journalTab === 'favorites' ? '<button type="button" class="journal-mini-btn" data-act="remove">✕</button>' : ''}
+          </div>
+        </div>
+        <p class="journal-item-quote">“${escapeHtml(item.quote)}”</p>
+      `;
+
+      card.querySelector('[data-act="copy"]').addEventListener('click', async () => {
+        const text = `"${item.quote}" — ${item.charName} (Startorch Academy · PE-LAB)`;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('📋 Pujian disalin!');
+        } catch {
+          showToast('Gagal menyalin otomatis.');
+        }
+      });
+
+      card.querySelector('[data-act="visit"]').addEventListener('click', () => {
+        const idx = window.STARTORCH_CHARACTERS.findIndex((c) => c.id === item.charId);
+        if (idx !== -1) {
+          closeModal(el.modalJournal);
+          selectCharacter(idx, { countAsPraise: false });
+        }
+      });
+
+      const removeBtn = card.querySelector('[data-act="remove"]');
+      if (removeBtn) {
+        removeBtn.addEventListener('click', () => {
+          state.favorites = state.favorites.filter((f) => f.id !== item.id);
+          localStorage.setItem(STORAGE_KEYS.favorites, JSON.stringify(state.favorites));
+          updateFavUI();
+          renderJournalList();
+        });
+      }
+
+      el.journalList.appendChild(card);
+    });
   }
 
   /* ---------- Praise Picking & Typewriter ---------- */
@@ -312,6 +500,7 @@
     state.fullTypedText = text;
     state.currentQuote = text;
     state.isTyping = true;
+    updateFavUI();
 
     let idx = 0;
     const step = text.length > 150 ? 2 : 1;
@@ -329,7 +518,7 @@
         clearInterval(state.typingTimer);
         state.isTyping = false;
       }
-    }, 22);
+    }, 20);
   }
 
   function finishTypewriterImmediately() {
@@ -376,13 +565,20 @@
     el.charRole.textContent = char.role;
     el.sameCharLabel.textContent = char.shortName;
 
-    // Highlight active roster chip
+    // Update URL query param silently for easy sharing
+    if (window.history && window.history.replaceState) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('char', char.id);
+      window.history.replaceState({}, '', url);
+    }
+
     document.querySelectorAll('.roster-chip').forEach((chip, i) => {
       const active = i === state.currentCharIndex;
       chip.classList.toggle('is-active', active);
       chip.setAttribute('aria-selected', active ? 'true' : 'false');
-      if (active) {
-        chip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      if (active && el.rosterStrip) {
+        const targetLeft = chip.offsetLeft - el.rosterStrip.clientWidth / 2 + chip.clientWidth / 2;
+        el.rosterStrip.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
       }
     });
 
@@ -390,9 +586,10 @@
       setBackground(char.bgId);
     }
 
-    // Start praise dialogue immediately so UI feels snappy even while L2D downloads
     const quote = pickPraise(char);
     startTypewriter(quote);
+    pushHistory(char, quote);
+    markCharMet(char.id);
 
     if (countAsPraise) {
       recordPraise(20);
@@ -402,7 +599,6 @@
       fx.spawnBurst(bx, by, [char.accent, char.accent2, '#fbbf24', '#ffffff'], 22);
     }
 
-    // Show loader only if character isn't cached yet
     const cached = window.StartorchSpineStage.isCached(char.id);
     if (!cached) {
       el.spineCanvas.classList.remove('is-ready');
@@ -417,6 +613,7 @@
           el.loaderHint.textContent = msg;
         },
         onThumbnail: (charId, dataUrl) => {
+          state.capturedThumbs.set(charId, dataUrl);
           const badge = document.querySelector(`.roster-chip[data-char-id="${charId}"] .roster-badge`);
           if (badge) {
             badge.innerHTML = `<img src="${dataUrl}" alt="" />`;
@@ -451,6 +648,7 @@
     const char = getCurrentChar();
     const quote = pickPraise(char);
     startTypewriter(quote);
+    pushHistory(char, quote);
     recordPraise(20);
     window.StartorchAudio.playTap();
     window.StartorchSpineStage.triggerBounce();
@@ -476,7 +674,6 @@
     fx.spawnBurst(window.innerWidth * 0.25, window.innerHeight * 0.35, ['#fbbf24', '#ff6ba9', '#38bdf8', '#74e39a'], 34);
     fx.spawnBurst(window.innerWidth * 0.75, window.innerHeight * 0.35, ['#a855f7', '#fbbf24', '#38bdf8', '#ffffff'], 34);
 
-    // Pick 6 distinct characters to flood the campus group chat
     const shuffled = [...window.STARTORCH_CHARACTERS].sort(() => Math.random() - 0.5).slice(0, 6);
 
     state.overdriveTimers.forEach(clearTimeout);
@@ -484,10 +681,12 @@
 
     shuffled.forEach((char, i) => {
       const t = setTimeout(() => {
+        const avatarSrc = getCharAvatarSrc(char);
+        const avatarInner = avatarSrc ? `<img src="${encodeURI(avatarSrc)}" alt="${escapeHtml(char.name)}" />` : char.badge;
         const msg = document.createElement('div');
         msg.className = 'od-msg';
         msg.innerHTML = `
-          <div class="od-avatar" style="background: linear-gradient(135deg, ${char.accent}, ${char.accent2});">${char.badge}</div>
+          <div class="od-avatar" style="background: linear-gradient(135deg, ${char.accent}, ${char.accent2});">${avatarInner}</div>
           <div class="od-bubble" style="--msg-color: ${char.accent};">
             <div class="od-author">${escapeHtml(char.name)}</div>
             <p class="od-text">${renderHighlightedText(formatPraise(char.overdriveLine), false)}</p>
@@ -514,7 +713,7 @@
     el.overdriveOverlay.setAttribute('aria-hidden', 'true');
   }
 
-  /* ---------- Modals: Name, BG Picker, Appreciation Card ---------- */
+  /* ---------- Modals ---------- */
 
   function openModal(backdrop) {
     backdrop.classList.add('is-open');
@@ -536,8 +735,7 @@
     }
     el.studentNameDisplay.textContent = getDisplayName();
     closeModal(el.modalName);
-    showToast(`🎓 Selamat datang di Startorch, ${getDisplayName()}!`);
-    // Refresh current praise with the new name
+    showToast(`🎓 Selamat datang di PE-LAB Startorch, ${getDisplayName()}!`);
     triggerSameCharPraise();
   }
 
@@ -560,7 +758,7 @@
     });
   }
 
-  /* ---------- Build Static UI Lists (Roster & BG Grid) ---------- */
+  /* ---------- Build UI Lists (Portrait Roster, Directory Grid & BG Grid) ---------- */
 
   function buildRoster() {
     el.rosterStrip.innerHTML = '';
@@ -572,18 +770,58 @@
       btn.setAttribute('role', 'option');
       btn.style.setProperty('--chip-color', char.accent);
       btn.style.setProperty('--chip-color-2', char.accent2);
+
+      const avatarSrc = getCharAvatarSrc(char);
+      const badgeInner = avatarSrc
+        ? `<img src="${encodeURI(avatarSrc)}" alt="${escapeHtml(char.name)}" loading="lazy" />`
+        : char.badge;
+
       btn.innerHTML = `
-        <span class="roster-badge">${char.badge}</span>
+        <span class="roster-badge">${badgeInner}</span>
         <span class="roster-info">
           <span class="roster-name">${escapeHtml(char.shortName)}</span>
           <span class="roster-sub">${escapeHtml(char.shortRole)}</span>
         </span>
+        <span class="roster-met-dot" title="Sudah memujimu">✓</span>
       `;
       btn.addEventListener('click', () => {
         state.hasInteracted = true;
         selectCharacter(idx, { countAsPraise: true });
       });
       el.rosterStrip.appendChild(btn);
+    });
+    updateCollectionUI();
+  }
+
+  function buildDirectoryGrid() {
+    el.directoryGrid.innerHTML = '';
+    window.STARTORCH_CHARACTERS.forEach((char, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'dir-card';
+      if (idx === state.currentCharIndex) card.classList.add('is-active');
+      if (state.metChars.has(char.id)) card.classList.add('is-met');
+      card.style.setProperty('--chip-color', char.accent);
+      card.style.setProperty('--chip-color-2', char.accent2);
+
+      const avatarSrc = getCharAvatarSrc(char);
+      const avatarInner = avatarSrc
+        ? `<img src="${encodeURI(avatarSrc)}" alt="${escapeHtml(char.name)}" />`
+        : char.badge;
+
+      card.innerHTML = `
+        <span class="dir-status">${state.metChars.has(char.id) ? '✓ Disapa' : 'Baru'}</span>
+        <div class="dir-avatar">${avatarInner}</div>
+        <div class="dir-name">${escapeHtml(char.name)}</div>
+        <div class="dir-role">${escapeHtml(char.shortRole)}</div>
+        <span class="dir-tag">${escapeHtml(char.elementTag || char.shortRole)}</span>
+      `;
+      card.addEventListener('click', () => {
+        state.hasInteracted = true;
+        closeModal(el.modalDirectory);
+        selectCharacter(idx, { countAsPraise: true });
+      });
+      el.directoryGrid.appendChild(card);
     });
   }
 
@@ -608,6 +846,70 @@
     });
   }
 
+  /* ---------- Interactive Live2D Pan / Zoom / Tap ---------- */
+
+  function bindStageInteractions() {
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    el.l2dContainer.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = lastX = e.clientX;
+      startY = lastY = e.clientY;
+      el.l2dContainer.setPointerCapture(e.pointerId);
+    });
+
+    el.l2dContainer.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+        moved = true;
+        el.l2dContainer.classList.add('is-dragging');
+        el.tapHint.classList.add('is-hidden');
+      }
+      if (moved) {
+        window.StartorchSpineStage.adjustPan(dx, dy);
+      }
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.l2dContainer.classList.remove('is-dragging');
+      if (!moved && e) {
+        el.tapHint.classList.add('is-hidden');
+        triggerSameCharPraise({ x: e.clientX, y: e.clientY });
+      }
+    };
+
+    el.l2dContainer.addEventListener('pointerup', endDrag);
+    el.l2dContainer.addEventListener('pointercancel', () => {
+      dragging = false;
+      el.l2dContainer.classList.remove('is-dragging');
+    });
+
+    el.l2dContainer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      el.tapHint.classList.add('is-hidden');
+      const factor = e.deltaY > 0 ? 1.07 : 0.93;
+      window.StartorchSpineStage.adjustZoom(factor);
+    }, { passive: false });
+
+    el.l2dContainer.addEventListener('dblclick', () => {
+      window.StartorchSpineStage.resetView();
+      showToast('🎯 Kamera Live2D di-reset');
+    });
+  }
+
   /* ---------- Event Wiring ---------- */
 
   function bindEvents() {
@@ -621,6 +923,8 @@
       triggerSameCharPraise({ x: rect.left + rect.width / 2, y: rect.top });
     });
 
+    el.btnFavQuote.addEventListener('click', toggleCurrentFavorite);
+
     el.dialogueBody.addEventListener('click', () => {
       if (state.isTyping) {
         finishTypewriterImmediately();
@@ -629,11 +933,7 @@
       }
     });
 
-    // Live2D Tap Interaction
-    el.l2dContainer.addEventListener('click', (e) => {
-      el.tapHint.classList.add('is-hidden');
-      triggerSameCharPraise({ x: e.clientX, y: e.clientY });
-    });
+    bindStageInteractions();
 
     // Subtle pointer parallax for BG & Live2D
     window.addEventListener('pointermove', (e) => {
@@ -655,6 +955,39 @@
         el.moodPills.forEach((p) => p.classList.toggle('is-active', p === pill));
         window.StartorchAudio.playClick();
         triggerSameCharPraise();
+      });
+    });
+
+    // Roster Carousel Arrows & Directory Modal
+    el.btnRosterPrev.addEventListener('click', () => {
+      el.rosterStrip.scrollBy({ left: -260, behavior: 'smooth' });
+    });
+    el.btnRosterNext.addEventListener('click', () => {
+      el.rosterStrip.scrollBy({ left: 260, behavior: 'smooth' });
+    });
+    el.btnOpenDirectory.addEventListener('click', () => {
+      buildDirectoryGrid();
+      openModal(el.modalDirectory);
+    });
+    el.btnCloseDirectory.addEventListener('click', () => closeModal(el.modalDirectory));
+    el.modalDirectory.addEventListener('click', (e) => {
+      if (e.target === el.modalDirectory) closeModal(el.modalDirectory);
+    });
+
+    // Journal Modal
+    el.btnJournal.addEventListener('click', () => {
+      renderJournalList();
+      openModal(el.modalJournal);
+    });
+    el.btnCloseJournal.addEventListener('click', () => closeModal(el.modalJournal));
+    el.modalJournal.addEventListener('click', (e) => {
+      if (e.target === el.modalJournal) closeModal(el.modalJournal);
+    });
+    el.journalTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        state.journalTab = tab.dataset.tab;
+        el.journalTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+        renderJournalList();
       });
     });
 
@@ -748,14 +1081,14 @@
     el.btnCardDownload.addEventListener('click', () => {
       const char = getCurrentChar();
       const link = document.createElement('a');
-      link.download = `Pemujian-Startorch-${char.shortName}-${getDisplayName()}.png`.replace(/\s+/g, '_');
+      link.download = `PE-LAB-Pemujian-${char.shortName}-${getDisplayName()}.png`.replace(/\s+/g, '_');
       link.href = el.cardCanvas.toDataURL('image/png');
       link.click();
-      showToast('⬇ Kartu Pujian tersimpan!');
+      showToast('⬇ Kartu Pujian PE-LAB tersimpan!');
     });
     el.btnCardCopy.addEventListener('click', async () => {
       const char = getCurrentChar();
-      const text = `"${state.currentQuote}" — ${char.name} (Startorch Academy // Pemujian)`;
+      const text = `"${state.currentQuote}" — ${char.name} (Startorch Academy · PE-LAB)`;
       try {
         await navigator.clipboard.writeText(text);
         showToast('📋 Teks pujian berhasil disalin!');
@@ -768,12 +1101,16 @@
     window.addEventListener('keydown', (e) => {
       const anyModalOpen =
         el.modalName.classList.contains('is-open') ||
+        el.modalDirectory.classList.contains('is-open') ||
+        el.modalJournal.classList.contains('is-open') ||
         el.modalBg.classList.contains('is-open') ||
         el.modalCard.classList.contains('is-open') ||
         el.overdriveOverlay.classList.contains('is-open');
 
       if (e.key === 'Escape') {
         closeModal(el.modalName);
+        closeModal(el.modalDirectory);
+        closeModal(el.modalJournal);
         closeModal(el.modalBg);
         closeModal(el.modalCard);
         closeOverdrive();
@@ -800,6 +1137,7 @@
   function init() {
     el.studentNameDisplay.textContent = getDisplayName();
     updateMeterUI();
+    updateFavUI();
     buildRoster();
     buildBgGrid();
     bindEvents();
@@ -812,10 +1150,20 @@
       el.loaderHint.textContent = err.message;
     }
 
-    // Start with Aemeath (Fleet Snowfluff) as the academy's energetic host!
-    selectCharacter(0, { countAsPraise: false });
+    // Support URL deep-link (?char=mornye&name=Fikri)
+    const params = new URLSearchParams(window.location.search);
+    const requestedName = params.get('name');
+    if (requestedName && requestedName.trim()) {
+      state.studentName = requestedName.trim().slice(0, 24);
+      el.studentNameDisplay.textContent = getDisplayName();
+    }
+    const requestedChar = params.get('char');
+    const startIdx = requestedChar
+      ? Math.max(0, window.STARTORCH_CHARACTERS.findIndex((c) => c.id.toLowerCase() === requestedChar.toLowerCase()))
+      : 0;
 
-    // Show welcome Student ID card on first visit
+    selectCharacter(startIdx, { countAsPraise: false });
+
     if (!state.studentName) {
       setTimeout(() => {
         openModal(el.modalName);
