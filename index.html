@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEMUJIAN — Startorch Academy Appreciation Terminal</title>
+  <meta name="description" content="Web Pemujian interaktif bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine. Bagian dari seri Pe-tools." />
+  <link rel="icon" type="image/png" href="FleetSnowfluff-Favicon.png" />
+
+  <!-- Fonts: Fredoka (playful campus display), Plus Jakarta Sans (clean readable dialogue), JetBrains Mono (academy telemetry) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Dynamic Campus Background Layer -->
+  <div class="bg-stage" aria-hidden="true">
+    <div id="bg-layer-a" class="bg-layer is-active"></div>
+    <div id="bg-layer-b" class="bg-layer"></div>
+    <div class="bg-hex-grid"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- Ambient & Confetti Particles Canvas -->
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Top Campus Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem-wrap" title="Startorch Academy">
+          <img src="Startorch_Academy_Emblem.webp" alt="Startorch Academy Emblem" class="brand-emblem" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">PEMUJIAN</h1>
+            <span class="brand-pill">PE-TOOLS</span>
+          </div>
+          <p class="brand-sub">Startorch Academy · Lahai-Roi</p>
+        </div>
+      </div>
+
+      <!-- Resonance / Ego Boost Meter -->
+      <div class="meter-panel" id="meter-panel">
+        <div class="meter-meta">
+          <span class="meter-label">✨ RESONANCE BOOST</span>
+          <span class="meter-value"><span id="meter-percent">0</span>%</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="meter-fill"></div>
+        </div>
+        <div class="meter-foot">
+          <span id="praise-count-label">0 pujian diterima</span>
+          <button type="button" id="btn-overdrive-top" class="btn-overdrive-mini" disabled title="Penuhkan meter hingga 100% untuk Overdrive!">
+            ⚡ OVERDRIVE
+          </button>
+        </div>
+      </div>
+
+      <!-- Student Controls -->
+      <div class="top-actions">
+        <button type="button" id="btn-student-id" class="chip-btn chip-student" title="Ganti nama kamu">
+          <img src="FleetSnowfluff-Favicon.png" alt="" class="chip-avatar" />
+          <span id="student-name-display">Resonator</span>
+          <span class="chip-edit">✎</span>
+        </button>
+
+        <button type="button" id="btn-zoom" class="icon-btn" title="Ganti framing (Portrait / Full)">
+          <span id="zoom-icon">🔍</span>
+        </button>
+
+        <button type="button" id="btn-bg-picker" class="icon-btn" title="Ganti lokasi kampus (BG)">
+          <span>🏫</span>
+        </button>
+
+        <button type="button" id="btn-sfx" class="icon-btn is-on" title="Efek suara (ON/OFF)" aria-pressed="true">
+          <span id="sfx-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Stage Area (Live2D Spine + Floating Tags) -->
+    <main class="stage-area">
+      <!-- Location Tag -->
+      <div class="location-badge" id="location-badge">
+        <span class="loc-dot"></span>
+        <span id="location-name">Startorch Square</span>
+        <span class="loc-mode" id="location-mode">AUTO</span>
+      </div>
+
+      <!-- Mascot Easter Egg Floating Button -->
+      <button type="button" id="btn-mascot" class="mascot-float" title="Klik Fleet Snowfluff untuk semangat ekstra!">
+        <img src="FleetSnowfluff-Favicon.png" alt="Fleet Snowfluff" />
+        <span class="mascot-bubble" id="mascot-bubble">Semangat!! ♪</span>
+      </button>
+
+      <!-- Live2D Spine WebGL Stage -->
+      <div class="l2d-container" id="l2d-container" title="Klik karakter untuk interaksi!">
+        <canvas id="spine-canvas"></canvas>
+
+        <!-- Loading Overlay -->
+        <div class="l2d-loader is-visible" id="l2d-loader">
+          <div class="loader-ring">
+            <img src="FleetSnowfluff-Favicon.png" alt="" class="loader-mascot" />
+          </div>
+          <p class="loader-text" id="loader-text">Menghubungkan ke Terminal Startorch...</p>
+          <span class="loader-hint" id="loader-hint">Memuat Live2D Spine</span>
+        </div>
+
+        <!-- Tap Hint -->
+        <div class="tap-hint" id="tap-hint">✨ Klik karakter untuk interaksi</div>
+      </div>
+
+      <!-- Overdrive Group Chat Overlay (Triggered at 100%) -->
+      <div class="overdrive-overlay" id="overdrive-overlay" aria-hidden="true">
+        <div class="overdrive-card">
+          <div class="overdrive-header">
+            <div class="overdrive-title-group">
+              <span class="overdrive-badge">⚡ STARTORCH OVERDRIVE</span>
+              <h2 class="overdrive-title">#pujian-darurat-kampus</h2>
+            </div>
+            <button type="button" id="btn-close-overdrive" class="btn-close-round" aria-label="Tutup Overdrive">✕</button>
+          </div>
+          <div class="overdrive-feed" id="overdrive-feed"></div>
+          <div class="overdrive-footer" id="overdrive-footer">
+            <div class="overdrive-award" id="overdrive-award"></div>
+            <button type="button" id="btn-overdrive-done" class="btn-primary">Mantap, Makasih Semuanya! ✨</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Interactive Dock: Dialogue + Controls + 12 Roster -->
+    <section class="bottom-dock">
+      <!-- Dialogue Card -->
+      <div class="dialogue-card" id="dialogue-card">
+        <div class="dialogue-header">
+          <div class="char-identity">
+            <span class="char-dot" id="char-dot"></span>
+            <h2 class="char-name" id="char-name">Aemeath</h2>
+            <span class="char-role" id="char-role">Fleet Snowfluff · Vocalist</span>
+          </div>
+          <div class="mood-pills" role="group" aria-label="Pilih suasana hatimu">
+            <button type="button" class="mood-pill is-active" data-mood="all">✨ Semua</button>
+            <button type="button" class="mood-pill" data-mood="tired">😮‍💨 Capek</button>
+            <button type="button" class="mood-pill" data-mood="work">📚 Habis Usaha</button>
+            <button type="button" class="mood-pill" data-mood="boost">🌟 Validasi</button>
+          </div>
+        </div>
+
+        <div class="dialogue-body" id="dialogue-body" title="Klik untuk menampilkan teks penuh">
+          <p class="dialogue-text" id="dialogue-text">
+            Mempersiapkan pujian khusus untukmu di Startorch Academy...
+          </p>
+        </div>
+
+        <div class="dialogue-actions">
+          <button type="button" id="btn-praise-random" class="btn-primary btn-praise-main">
+            <span class="btn-sparkle">✨</span>
+            <span>PUJI AKU!</span>
+            <kbd class="kbd-hint">Space</kbd>
+          </button>
+
+          <button type="button" id="btn-praise-same" class="btn-secondary">
+            💬 Lagi dari <span id="same-char-label">Aemeath</span>
+          </button>
+
+          <button type="button" id="btn-make-card" class="btn-outline" title="Cetak Kartu Apresiasi Startorch PNG">
+            🪪 Kartu Pujian
+          </button>
+        </div>
+      </div>
+
+      <!-- 12-Character Roster Strip -->
+      <div class="roster-wrap">
+        <div class="roster-header">
+          <span class="roster-title">🎓 WARGA STARTORCH ACADEMY (12)</span>
+          <span class="roster-tip">Pilih karakter favoritmu atau pakai ← / →</span>
+        </div>
+        <div class="roster-strip" id="roster-strip" role="listbox" aria-label="Daftar Karakter Startorch Academy"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Welcome / Student ID Modal -->
+  <div class="modal-backdrop" id="modal-name" aria-hidden="true">
+    <div class="modal-box modal-id-card">
+      <div class="id-card-banner">
+        <img src="Startorch_Academy_Emblem.webp" alt="" class="id-banner-emblem" />
+        <div>
+          <span class="id-banner-tag">STARTORCH ACADEMY · LAHAI-ROI</span>
+          <h2 class="id-banner-title">Kartu Akses Pemujian</h2>
+        </div>
+      </div>
+
+      <form id="form-name" class="modal-form">
+        <p class="modal-desc">
+          Selamat datang di <strong>Pemujian</strong>! Masukin nama panggilanmu biar semua karakter Startorch Academy bisa muji kamu langsung pakai namamu.
+        </p>
+
+        <label class="input-label" for="input-student-name">Nama Panggilanmu</label>
+        <input
+          type="text"
+          id="input-student-name"
+          class="text-input"
+          maxlength="24"
+          placeholder="Contoh: Fikri, Rover, atau kosongin aja..."
+          autocomplete="off"
+        />
+
+        <div class="modal-actions">
+          <button type="button" id="btn-name-skip" class="btn-ghost">Panggil "Resonator" aja</button>
+          <button type="submit" class="btn-primary">Masuk Akademi ✨</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Background Picker Modal -->
+  <div class="modal-backdrop" id="modal-bg" aria-hidden="true">
+    <div class="modal-box modal-bg-box">
+      <div class="modal-head">
+        <h3>🏫 Lokasi Kampus Startorch</h3>
+        <button type="button" id="btn-close-bg" class="btn-close-round" aria-label="Tutup">✕</button>
+      </div>
+      <div class="bg-auto-row">
+        <span>Otomatis ikuti lokasi favorit karakter</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-auto-bg" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="bg-grid" id="bg-grid"></div>
+    </div>
+  </div>
+
+  <!-- Appreciation Card Preview Modal -->
+  <div class="modal-backdrop" id="modal-card" aria-hidden="true">
+    <div class="modal-box modal-card-box">
+      <div class="modal-head">
+        <h3>🪪 Kartu Apresiasi Startorch Academy</h3>
+        <button type="button" id="btn-close-card" class="btn-close-round" aria-label="Tutup">✕</button>
+      </div>
+      <div class="card-preview-wrap">
+        <canvas id="card-canvas" width="1200" height="675"></canvas>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-card-copy" class="btn-secondary">📋 Salin Teks</button>
+        <button type="button" id="btn-card-download" class="btn-primary">⬇ Simpan PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Spine 4.1 WebGL Runtime (Local Bundled) -->
+  <script src="vendor/spine-webgl.js"></script>
+  <!-- App Modules -->
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/spine-stage.js"></script>
+  <script src="js/card-generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
