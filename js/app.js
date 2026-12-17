@@ -1,9 +1,8 @@
 /* ==========================================================================
    app.js — Main Interactive Controller for PEMUJIAN (PE-LAB // Startorch)
-   - Portrait Roster & Full Campus Directory with static thumbnails + auto-cap
-   - Praise Journal (Favorites & Recent History persisted in localStorage)
-   - Live2D Interactive Drag-to-Pan, Scroll-to-Zoom, Double-Click Reset, Tap
-   - 12/12 Citizen Collection Progress + URL Deep-Link (?char=id)
+   - 13 Characters (incl. Denia), 156 Praises, 58 Voices (intro-first)
+   - 10 Lazy-Loaded Lahai-Roi BGMs (Somber Starflash default) + YouTube Radio
+   - Daily Streak, Custom Milestone Card Note, Praise Journal, Origin & Credits
    ========================================================================== */
 
 (() => {
@@ -11,10 +10,15 @@
     name: 'pemujian_student_name_v1',
     count: 'pemujian_praise_count_v1',
     sfx: 'pemujian_sfx_enabled_v1',
+    voice: 'pemujian_voice_enabled_v1',
     autoBg: 'pemujian_auto_bg_v1',
     metChars: 'pemujian_met_chars_v1',
     favorites: 'pemujian_favorites_v1',
-    history: 'pemujian_history_v1'
+    history: 'pemujian_history_v1',
+    streakDate: 'pemujian_streak_date_v1',
+    streakCount: 'pemujian_streak_count_v1',
+    customNote: 'pemujian_custom_note_v1',
+    savedYt: 'pemujian_saved_yt_v1'
   };
 
   function safeParseJson(raw, fallback) {
@@ -25,12 +29,44 @@
     }
   }
 
+  function getTodayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function computeDailyStreak() {
+    const today = getTodayKey();
+    const lastDate = localStorage.getItem(STORAGE_KEYS.streakDate);
+    let streak = parseInt(localStorage.getItem(STORAGE_KEYS.streakCount) || '0', 10) || 0;
+
+    if (!lastDate) {
+      streak = 1;
+    } else if (lastDate !== today) {
+      const prev = new Date(`${lastDate}T00:00:00`);
+      const curr = new Date(`${today}T00:00:00`);
+      const diffDays = Math.round((curr - prev) / 86400000);
+      streak = diffDays === 1 ? streak + 1 : 1;
+    } else if (streak < 1) {
+      streak = 1;
+    }
+
+    localStorage.setItem(STORAGE_KEYS.streakDate, today);
+    localStorage.setItem(STORAGE_KEYS.streakCount, String(streak));
+    return streak;
+  }
+
   const state = {
     studentName: localStorage.getItem(STORAGE_KEYS.name) || '',
     praiseCount: parseInt(localStorage.getItem(STORAGE_KEYS.count) || '0', 10) || 0,
+    streak: computeDailyStreak(),
+    customNote: localStorage.getItem(STORAGE_KEYS.customNote) || '',
     metChars: new Set(safeParseJson(localStorage.getItem(STORAGE_KEYS.metChars), [])),
     favorites: safeParseJson(localStorage.getItem(STORAGE_KEYS.favorites), []),
     history: safeParseJson(localStorage.getItem(STORAGE_KEYS.history), []),
+    savedYtLinks: safeParseJson(localStorage.getItem(STORAGE_KEYS.savedYt), []),
     capturedThumbs: new Map(),
     resonance: 0,
     mood: 'all',
@@ -62,15 +98,22 @@
 
     locationName: document.getElementById('location-name'),
     locationMode: document.getElementById('location-mode'),
+    btnNowPlaying: document.getElementById('btn-now-playing'),
+    npTitle: document.getElementById('np-title'),
 
     meterPanel: document.getElementById('meter-panel'),
+    streakPill: document.getElementById('streak-pill'),
     meterPercent: document.getElementById('meter-percent'),
     meterFill: document.getElementById('meter-fill'),
     praiseCountLabel: document.getElementById('praise-count-label'),
     btnOverdriveTop: document.getElementById('btn-overdrive-top'),
 
+    btnBrandPelab: document.getElementById('btn-brand-pelab'),
     studentNameDisplay: document.getElementById('student-name-display'),
     btnStudentId: document.getElementById('btn-student-id'),
+    btnRadio: document.getElementById('btn-radio'),
+    btnVoice: document.getElementById('btn-voice'),
+    voiceIcon: document.getElementById('voice-icon'),
     btnJournal: document.getElementById('btn-journal'),
     favCountBadge: document.getElementById('fav-count-badge'),
     btnZoom: document.getElementById('btn-zoom'),
@@ -78,6 +121,7 @@
     btnBgPicker: document.getElementById('btn-bg-picker'),
     btnSfx: document.getElementById('btn-sfx'),
     sfxIcon: document.getElementById('sfx-icon'),
+    btnAbout: document.getElementById('btn-about'),
 
     btnMascot: document.getElementById('btn-mascot'),
     mascotBubble: document.getElementById('mascot-bubble'),
@@ -85,6 +129,7 @@
     charDot: document.getElementById('char-dot'),
     charName: document.getElementById('char-name'),
     charRole: document.getElementById('char-role'),
+    btnReplayVoice: document.getElementById('btn-replay-voice'),
     dialogueBody: document.getElementById('dialogue-body'),
     dialogueText: document.getElementById('dialogue-text'),
     sameCharLabel: document.getElementById('same-char-label'),
@@ -100,6 +145,27 @@
     btnOpenDirectory: document.getElementById('btn-open-directory'),
     btnRosterPrev: document.getElementById('btn-roster-prev'),
     btnRosterNext: document.getElementById('btn-roster-next'),
+
+    // Radio Modal
+    modalRadio: document.getElementById('modal-radio'),
+    btnCloseRadio: document.getElementById('btn-close-radio'),
+    radioTabs: Array.from(document.querySelectorAll('.radio-tab')),
+    radioPaneLocal: document.getElementById('radio-pane-local'),
+    radioPaneYoutube: document.getElementById('radio-pane-youtube'),
+    radioNowTag: document.getElementById('radio-now-tag'),
+    radioNowTitle: document.getElementById('radio-now-title'),
+    btnBgmPrev: document.getElementById('btn-bgm-prev'),
+    btnBgmPlay: document.getElementById('btn-bgm-play'),
+    btnBgmNext: document.getElementById('btn-bgm-next'),
+    btnBgmShuffle: document.getElementById('btn-bgm-shuffle'),
+    btnBgmLoop: document.getElementById('btn-bgm-loop'),
+    bgmVolumeSlider: document.getElementById('bgm-volume-slider'),
+    bgmVolumeVal: document.getElementById('bgm-volume-val'),
+    bgmList: document.getElementById('bgm-list'),
+    formYtLink: document.getElementById('form-yt-link'),
+    inputYtUrl: document.getElementById('input-yt-url'),
+    ytPresets: document.getElementById('yt-presets'),
+    ytPlayerWrap: document.getElementById('yt-player-wrap'),
 
     // Directory Modal
     modalDirectory: document.getElementById('modal-directory'),
@@ -136,9 +202,14 @@
     // Card Modal
     modalCard: document.getElementById('modal-card'),
     btnCloseCard: document.getElementById('btn-close-card'),
+    inputCardNote: document.getElementById('input-card-note'),
     cardCanvas: document.getElementById('card-canvas'),
     btnCardCopy: document.getElementById('btn-card-copy'),
     btnCardDownload: document.getElementById('btn-card-download'),
+
+    // About Modal
+    modalAbout: document.getElementById('modal-about'),
+    btnCloseAbout: document.getElementById('btn-close-about'),
 
     toast: document.getElementById('toast')
   };
@@ -178,7 +249,7 @@
     }, 2600);
   }
 
-  /* ---------- Particle Effects (Ambient Snow/Stars + Burst Confetti) ---------- */
+  /* ---------- Particle Effects ---------- */
 
   const fx = (() => {
     const canvas = el.fxCanvas;
@@ -322,17 +393,126 @@
     }
   }
 
+  /* ---------- Campus BGM Radio & YouTube Embed Radio ---------- */
+
+  function buildBgmList() {
+    el.bgmList.innerHTML = '';
+    (window.STARTORCH_BGMS || []).forEach((track, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bgm-item';
+      btn.dataset.trackIdx = idx;
+      btn.innerHTML = `
+        <span class="bgm-item-left">
+          <span class="bgm-num">${String(idx + 1).padStart(2, '0')}</span>
+          <span class="bgm-title">${escapeHtml(track.title)}</span>
+        </span>
+        <span class="bgm-tag">${escapeHtml(track.tag)}</span>
+      `;
+      btn.addEventListener('click', () => {
+        state.hasInteracted = true;
+        window.StartorchAudio.loadTrack(idx, true);
+      });
+      el.bgmList.appendChild(btn);
+    });
+  }
+
+  function updateBgmUI() {
+    const s = window.StartorchAudio.getBgmState();
+    if (!s.track) return;
+
+    el.radioNowTag.textContent = s.track.tag.toUpperCase();
+    el.radioNowTitle.textContent = s.track.title;
+    el.btnBgmPlay.textContent = s.playing ? '⏸' : '▶';
+    el.btnBgmShuffle.classList.toggle('is-active', s.shuffle);
+    el.btnBgmLoop.classList.toggle('is-active', s.loopOne);
+
+    el.btnRadio.classList.toggle('is-playing', s.playing);
+    el.btnNowPlaying.classList.toggle('is-playing', s.playing);
+    el.npTitle.textContent = s.playing ? `${s.track.title}` : `${s.track.title} · Klik Putar`;
+
+    document.querySelectorAll('.bgm-item').forEach((item) => {
+      item.classList.toggle('is-active', parseInt(item.dataset.trackIdx, 10) === s.index);
+    });
+  }
+
+  function parseYoutubeUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl.trim());
+      const listId = u.searchParams.get('list');
+      if (listId) {
+        return { type: 'playlist', id: listId, embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}&autoplay=1` };
+      }
+      let videoId = u.searchParams.get('v');
+      if (!videoId && u.hostname.includes('youtu.be')) {
+        videoId = u.pathname.replace(/^\//, '').split('/')[0];
+      }
+      if (!videoId && u.pathname.includes('/shorts/')) {
+        videoId = u.pathname.split('/shorts/')[1].split('/')[0];
+      }
+      if (!videoId && u.pathname.includes('/embed/')) {
+        videoId = u.pathname.split('/embed/')[1].split('/')[0];
+      }
+      if (videoId) {
+        return { type: 'video', id: videoId, embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1` };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function playYoutubeLink(rawUrl, label = '') {
+    const parsed = parseYoutubeUrl(rawUrl);
+    if (!parsed) {
+      showToast('❌ Link YouTube / YouTube Music tidak dikenali.');
+      return;
+    }
+    // Pause local MP3 BGM so audio doesn't overlap
+    window.StartorchAudio.pauseBgm();
+
+    el.ytPlayerWrap.innerHTML = `
+      <iframe
+        src="${parsed.embedUrl}"
+        title="YouTube Radio Player"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    `;
+    el.npTitle.textContent = label ? `YT: ${label}` : 'YouTube Radio Aktif';
+    el.btnNowPlaying.classList.add('is-playing');
+    showToast('🎤 Memutar di Fleet Snowfluff / YouTube Radio!');
+  }
+
+  function buildYtPresets() {
+    el.ytPresets.innerHTML = '';
+    const combined = [
+      ...(window.STARTORCH_YT_PRESETS || []),
+      ...state.savedYtLinks
+    ];
+    combined.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'yt-preset-btn';
+      btn.textContent = `▶ ${item.label}`;
+      btn.addEventListener('click', () => {
+        el.inputYtUrl.value = item.url;
+        playYoutubeLink(item.url, item.label);
+      });
+      el.ytPresets.appendChild(btn);
+    });
+  }
+
   /* ---------- Collection, Favorites & History Journal ---------- */
 
   function markCharMet(charId) {
-    const hadBefore = state.metChars.has(charId);
-    if (!hadBefore) {
+    if (!state.metChars.has(charId)) {
       state.metChars.add(charId);
       localStorage.setItem(STORAGE_KEYS.metChars, JSON.stringify([...state.metChars]));
       updateCollectionUI();
 
       if (state.metChars.size === window.STARTORCH_CHARACTERS.length) {
-        showToast('🎉 Koleksi Lengkap! Semua 12 Warga Startorch sudah memujimu!');
+        showToast(`🎉 Koleksi Lengkap! Semua ${window.STARTORCH_CHARACTERS.length} Warga Startorch sudah memujimu!`);
         fx.spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.35, ['#fbbf24', '#74e39a', '#ff6ba9', '#38bdf8'], 42);
       }
     }
@@ -450,7 +630,7 @@
         const idx = window.STARTORCH_CHARACTERS.findIndex((c) => c.id === item.charId);
         if (idx !== -1) {
           closeModal(el.modalJournal);
-          selectCharacter(idx, { countAsPraise: false });
+          selectCharacter(idx, { countAsPraise: false, playVoice: true });
         }
       });
 
@@ -531,6 +711,7 @@
   /* ---------- Resonance Meter & Counter ---------- */
 
   function updateMeterUI() {
+    el.streakPill.textContent = `🔥 ${state.streak} Hari`;
     el.meterPercent.textContent = state.resonance;
     el.meterFill.style.width = `${state.resonance}%`;
     el.praiseCountLabel.textContent = `${state.praiseCount} pujian diterima`;
@@ -556,7 +737,7 @@
 
   /* ---------- Character Switching & Live2D Loading ---------- */
 
-  async function selectCharacter(index, { countAsPraise = true, burstOrigin = null } = {}) {
+  async function selectCharacter(index, { countAsPraise = true, playVoice = true, burstOrigin = null } = {}) {
     state.currentCharIndex = (index + window.STARTORCH_CHARACTERS.length) % window.STARTORCH_CHARACTERS.length;
     const char = getCurrentChar();
 
@@ -565,7 +746,6 @@
     el.charRole.textContent = char.role;
     el.sameCharLabel.textContent = char.shortName;
 
-    // Update URL query param silently for easy sharing
     if (window.history && window.history.replaceState) {
       const url = new URL(window.location.href);
       url.searchParams.set('char', char.id);
@@ -597,6 +777,11 @@
       const bx = burstOrigin ? burstOrigin.x : window.innerWidth * 0.5;
       const by = burstOrigin ? burstOrigin.y : window.innerHeight * 0.44;
       fx.spawnBurst(bx, by, [char.accent, char.accent2, '#fbbf24', '#ffffff'], 22);
+    }
+
+    // Play character voice (prioritizes introduction on first visit in session)
+    if (playVoice && state.hasInteracted) {
+      window.StartorchAudio.playCharacterVoice(char);
     }
 
     const cached = window.StartorchSpineStage.isCached(char.id);
@@ -640,10 +825,10 @@
     if (next === state.currentCharIndex && total > 1) {
       next = (next + 1 + Math.floor(Math.random() * (total - 1))) % total;
     }
-    selectCharacter(next, { countAsPraise: true, burstOrigin });
+    selectCharacter(next, { countAsPraise: true, playVoice: true, burstOrigin });
   }
 
-  function triggerSameCharPraise(burstOrigin = null) {
+  function triggerSameCharPraise(burstOrigin = null, { playVoice = true } = {}) {
     state.hasInteracted = true;
     const char = getCurrentChar();
     const quote = pickPraise(char);
@@ -651,6 +836,9 @@
     pushHistory(char, quote);
     recordPraise(20);
     window.StartorchAudio.playTap();
+    if (playVoice) {
+      window.StartorchAudio.playCharacterVoice(char);
+    }
     window.StartorchSpineStage.triggerBounce();
 
     const bx = burstOrigin ? burstOrigin.x : window.innerWidth * 0.5;
@@ -658,7 +846,7 @@
     fx.spawnBurst(bx, by, [char.accent, char.accent2, '#fbbf24', '#ffffff'], 18);
   }
 
-  /* ---------- Startorch Overdrive (Mass Praise Group Chat!) ---------- */
+  /* ---------- Startorch Overdrive ---------- */
 
   function openOverdrive() {
     state.hasInteracted = true;
@@ -736,14 +924,11 @@
     el.studentNameDisplay.textContent = getDisplayName();
     closeModal(el.modalName);
     showToast(`🎓 Selamat datang di PE-LAB Startorch, ${getDisplayName()}!`);
-    triggerSameCharPraise();
+    // Play intro voice of current character right after welcome card submit!
+    triggerSameCharPraise(null, { playVoice: true });
   }
 
-  async function openCardModal() {
-    state.hasInteracted = true;
-    finishTypewriterImmediately();
-    openModal(el.modalCard);
-
+  async function renderCardPreview() {
     const char = getCurrentChar();
     const bg = window.STARTORCH_BGS.find((b) => b.id === state.currentBgId) || window.STARTORCH_BGS[0];
     const snapshot = window.StartorchSpineStage.captureSnapshot();
@@ -754,11 +939,21 @@
       quote: state.currentQuote,
       bgPath: bg.path,
       praiseCount: state.praiseCount,
+      streak: state.streak,
+      customNote: state.customNote,
       l2dCanvas: snapshot
     });
   }
 
-  /* ---------- Build UI Lists (Portrait Roster, Directory Grid & BG Grid) ---------- */
+  async function openCardModal() {
+    state.hasInteracted = true;
+    finishTypewriterImmediately();
+    el.inputCardNote.value = state.customNote;
+    openModal(el.modalCard);
+    await renderCardPreview();
+  }
+
+  /* ---------- Build UI Lists ---------- */
 
   function buildRoster() {
     el.rosterStrip.innerHTML = '';
@@ -786,7 +981,7 @@
       `;
       btn.addEventListener('click', () => {
         state.hasInteracted = true;
-        selectCharacter(idx, { countAsPraise: true });
+        selectCharacter(idx, { countAsPraise: true, playVoice: true });
       });
       el.rosterStrip.appendChild(btn);
     });
@@ -819,7 +1014,7 @@
       card.addEventListener('click', () => {
         state.hasInteracted = true;
         closeModal(el.modalDirectory);
-        selectCharacter(idx, { countAsPraise: true });
+        selectCharacter(idx, { countAsPraise: true, playVoice: true });
       });
       el.directoryGrid.appendChild(card);
     });
@@ -887,7 +1082,7 @@
       el.l2dContainer.classList.remove('is-dragging');
       if (!moved && e) {
         el.tapHint.classList.add('is-hidden');
-        triggerSameCharPraise({ x: e.clientX, y: e.clientY });
+        triggerSameCharPraise({ x: e.clientX, y: e.clientY }, { playVoice: true });
       }
     };
 
@@ -920,7 +1115,21 @@
 
     el.btnPraiseSame.addEventListener('click', (e) => {
       const rect = e.currentTarget.getBoundingClientRect();
-      triggerSameCharPraise({ x: rect.left + rect.width / 2, y: rect.top });
+      triggerSameCharPraise({ x: rect.left + rect.width / 2, y: rect.top }, { playVoice: true });
+    });
+
+    el.btnReplayVoice.addEventListener('click', () => {
+      state.hasInteracted = true;
+      if (!window.StartorchAudio.isVoiceEnabled()) {
+        window.StartorchAudio.setVoiceEnabled(true);
+        el.btnVoice.classList.add('is-on');
+        el.btnVoice.setAttribute('aria-pressed', 'true');
+      }
+      window.StartorchAudio.playCharacterVoice(getCurrentChar(), { forceReplay: false });
+    });
+
+    window.StartorchAudio.onVoiceState((speaking) => {
+      el.btnReplayVoice.classList.toggle('is-speaking', speaking);
     });
 
     el.btnFavQuote.addEventListener('click', toggleCurrentFavorite);
@@ -929,13 +1138,12 @@
       if (state.isTyping) {
         finishTypewriterImmediately();
       } else {
-        triggerSameCharPraise();
+        triggerSameCharPraise(null, { playVoice: true });
       }
     });
 
     bindStageInteractions();
 
-    // Subtle pointer parallax for BG & Live2D
     window.addEventListener('pointermove', (e) => {
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
@@ -954,8 +1162,84 @@
         state.mood = pill.dataset.mood;
         el.moodPills.forEach((p) => p.classList.toggle('is-active', p === pill));
         window.StartorchAudio.playClick();
-        triggerSameCharPraise();
+        triggerSameCharPraise(null, { playVoice: false });
       });
+    });
+
+    // Radio Modal & Controls
+    window.StartorchAudio.onBgmState(updateBgmUI);
+    el.btnRadio.addEventListener('click', () => {
+      state.hasInteracted = true;
+      updateBgmUI();
+      openModal(el.modalRadio);
+    });
+    el.btnNowPlaying.addEventListener('click', () => {
+      state.hasInteracted = true;
+      const s = window.StartorchAudio.getBgmState();
+      if (!s.playing) {
+        window.StartorchAudio.toggleBgm();
+      } else {
+        openModal(el.modalRadio);
+      }
+    });
+    el.btnCloseRadio.addEventListener('click', () => closeModal(el.modalRadio));
+    el.modalRadio.addEventListener('click', (e) => {
+      if (e.target === el.modalRadio) closeModal(el.modalRadio);
+    });
+    el.radioTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.rtab;
+        el.radioTabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+        el.radioPaneLocal.classList.toggle('is-active', target === 'local');
+        el.radioPaneYoutube.classList.toggle('is-active', target === 'youtube');
+      });
+    });
+    el.btnBgmPlay.addEventListener('click', () => {
+      state.hasInteracted = true;
+      window.StartorchAudio.toggleBgm();
+    });
+    el.btnBgmPrev.addEventListener('click', () => window.StartorchAudio.prevTrack(true));
+    el.btnBgmNext.addEventListener('click', () => window.StartorchAudio.nextTrack(true));
+    el.btnBgmShuffle.addEventListener('click', () => window.StartorchAudio.toggleShuffle());
+    el.btnBgmLoop.addEventListener('click', () => window.StartorchAudio.toggleLoopOne());
+    el.bgmVolumeSlider.addEventListener('input', () => {
+      const pct = parseInt(el.bgmVolumeSlider.value, 10);
+      el.bgmVolumeVal.textContent = `${pct}%`;
+      window.StartorchAudio.setBgmVolume(pct / 100);
+    });
+
+    el.formYtLink.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = el.inputYtUrl.value.trim();
+      if (!raw) return;
+      const parsed = parseYoutubeUrl(raw);
+      if (!parsed) {
+        showToast('❌ Pastikan link berasal dari YouTube atau YouTube Music.');
+        return;
+      }
+      const label = parsed.type === 'playlist' ? 'Playlist Tersimpan' : 'Lagu YouTube Tersimpan';
+      if (!state.savedYtLinks.some((x) => x.url === raw)) {
+        state.savedYtLinks = [{ label, url: raw }, ...state.savedYtLinks].slice(0, 5);
+        localStorage.setItem(STORAGE_KEYS.savedYt, JSON.stringify(state.savedYtLinks));
+        buildYtPresets();
+      }
+      playYoutubeLink(raw, label);
+    });
+
+    // Voice Toggle
+    const savedVoice = localStorage.getItem(STORAGE_KEYS.voice);
+    if (savedVoice === 'false') {
+      window.StartorchAudio.setVoiceEnabled(false);
+      el.btnVoice.classList.remove('is-on');
+      el.btnVoice.setAttribute('aria-pressed', 'false');
+    }
+    el.btnVoice.addEventListener('click', () => {
+      state.hasInteracted = true;
+      const on = window.StartorchAudio.toggleVoice();
+      localStorage.setItem(STORAGE_KEYS.voice, String(on));
+      el.btnVoice.classList.toggle('is-on', on);
+      el.btnVoice.setAttribute('aria-pressed', String(on));
+      showToast(on ? '🗣️ Suara karakter aktif' : '🔇 Suara karakter dimatikan');
     });
 
     // Roster Carousel Arrows & Directory Modal
@@ -1015,7 +1299,15 @@
       el.btnSfx.classList.toggle('is-on', on);
       el.btnSfx.setAttribute('aria-pressed', String(on));
       el.sfxIcon.textContent = on ? '🔊' : '🔇';
-      showToast(on ? '🔊 Efek suara aktif' : '🔇 Efek suara dimatikan');
+      showToast(on ? '🔊 Efek suara UI aktif' : '🔇 Efek suara UI dimatikan');
+    });
+
+    // About / Origin Story / Credits Modal
+    el.btnAbout.addEventListener('click', () => openModal(el.modalAbout));
+    el.btnBrandPelab.addEventListener('click', () => openModal(el.modalAbout));
+    el.btnCloseAbout.addEventListener('click', () => closeModal(el.modalAbout));
+    el.modalAbout.addEventListener('click', (e) => {
+      if (e.target === el.modalAbout) closeModal(el.modalAbout);
     });
 
     // Fleet Snowfluff Mascot Easter Egg
@@ -1072,12 +1364,21 @@
       }
     });
 
-    // Appreciation Card Modal
+    // Appreciation Card Modal + Live Custom Note Preview
     el.btnMakeCard.addEventListener('click', openCardModal);
     el.btnCloseCard.addEventListener('click', () => closeModal(el.modalCard));
     el.modalCard.addEventListener('click', (e) => {
       if (e.target === el.modalCard) closeModal(el.modalCard);
     });
+
+    let noteTimer = null;
+    el.inputCardNote.addEventListener('input', () => {
+      state.customNote = el.inputCardNote.value.slice(0, 60);
+      localStorage.setItem(STORAGE_KEYS.customNote, state.customNote);
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => renderCardPreview(), 160);
+    });
+
     el.btnCardDownload.addEventListener('click', () => {
       const char = getCurrentChar();
       const link = document.createElement('a');
@@ -1088,7 +1389,8 @@
     });
     el.btnCardCopy.addEventListener('click', async () => {
       const char = getCurrentChar();
-      const text = `"${state.currentQuote}" — ${char.name} (Startorch Academy · PE-LAB)`;
+      const noteLine = state.customNote.trim() ? ` [Pencapaian: ${state.customNote.trim()}]` : '';
+      const text = `"${state.currentQuote}" — ${char.name}${noteLine} (Startorch Academy · PE-LAB)`;
       try {
         await navigator.clipboard.writeText(text);
         showToast('📋 Teks pujian berhasil disalin!');
@@ -1101,18 +1403,22 @@
     window.addEventListener('keydown', (e) => {
       const anyModalOpen =
         el.modalName.classList.contains('is-open') ||
+        el.modalRadio.classList.contains('is-open') ||
         el.modalDirectory.classList.contains('is-open') ||
         el.modalJournal.classList.contains('is-open') ||
         el.modalBg.classList.contains('is-open') ||
         el.modalCard.classList.contains('is-open') ||
+        el.modalAbout.classList.contains('is-open') ||
         el.overdriveOverlay.classList.contains('is-open');
 
       if (e.key === 'Escape') {
         closeModal(el.modalName);
+        closeModal(el.modalRadio);
         closeModal(el.modalDirectory);
         closeModal(el.modalJournal);
         closeModal(el.modalBg);
         closeModal(el.modalCard);
+        closeModal(el.modalAbout);
         closeOverdrive();
         return;
       }
@@ -1124,10 +1430,10 @@
         triggerRandomPraise();
       } else if (e.key === 'ArrowRight') {
         state.hasInteracted = true;
-        selectCharacter(state.currentCharIndex + 1, { countAsPraise: true });
+        selectCharacter(state.currentCharIndex + 1, { countAsPraise: true, playVoice: true });
       } else if (e.key === 'ArrowLeft') {
         state.hasInteracted = true;
-        selectCharacter(state.currentCharIndex - 1, { countAsPraise: true });
+        selectCharacter(state.currentCharIndex - 1, { countAsPraise: true, playVoice: true });
       }
     });
   }
@@ -1140,6 +1446,9 @@
     updateFavUI();
     buildRoster();
     buildBgGrid();
+    buildBgmList();
+    buildYtPresets();
+    updateBgmUI();
     bindEvents();
 
     try {
@@ -1150,7 +1459,7 @@
       el.loaderHint.textContent = err.message;
     }
 
-    // Support URL deep-link (?char=mornye&name=Fikri)
+    // Support URL deep-link (?char=denia&name=Fikri)
     const params = new URLSearchParams(window.location.search);
     const requestedName = params.get('name');
     if (requestedName && requestedName.trim()) {
@@ -1162,7 +1471,7 @@
       ? Math.max(0, window.STARTORCH_CHARACTERS.findIndex((c) => c.id.toLowerCase() === requestedChar.toLowerCase()))
       : 0;
 
-    selectCharacter(startIdx, { countAsPraise: false });
+    selectCharacter(startIdx, { countAsPraise: false, playVoice: false });
 
     if (!state.studentName) {
       setTimeout(() => {

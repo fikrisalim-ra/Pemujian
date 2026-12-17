@@ -1,14 +1,15 @@
 /* ==========================================================================
-   spine-stage.js — Spine 4.1 WebGL Renderer (PMA Fixed + Pan/Zoom + Caching)
-   - Fixes facial dark-seam artifact on F-Rover, M-Rover, Rebecca & Chisa via
-     premultipliedAlpha = true with DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL.
-   - Logs skeletonData.animations on load for diagnostic visibility.
-   - Supports smooth pointer parallax, scroll zoom, drag pan, and HD snapshots.
+   spine-stage.js — Spine 4.1 WebGL Renderer (Zero-Fringe PMA + Pan/Zoom)
+   - Mathematically verified: all 17 WuWa L2D .webp textures are PMA (0% rgb>a),
+     even though .atlas headers omit `pma:true`.
+   - Fixes Spine 4.1 WebGLBlendModeConverter.getSourceAlphaGLBlendMode bug
+     where Normal PMA returned SRC_ALPHA instead of gl.ONE, causing RGB > A
+     and bright white fringes on transparent WebGL canvases.
    ========================================================================== */
 
 window.StartorchSpineStage = (() => {
   const cache = new Map(); // charId -> { skeletonData, atlas, bounds, defaultAnim }
-  const thumbnailCache = new Map(); // charId -> dataURL
+  const thumbnailCache = new Map();
 
   let canvas = null;
   let context = null;
@@ -26,13 +27,55 @@ window.StartorchSpineStage = (() => {
 
   let lastTime = 0;
   let zoomMode = 'portrait'; // 'portrait' | 'full'
-  let userZoom = 1.0;        // 0.65 (zoom in) .. 1.45 (zoom out)
+  let userZoom = 1.0;
   let userPan = { x: 0, y: 0 };
   let pointerOffset = { x: 0, y: 0 };
   let smoothPointer = { x: 0, y: 0 };
 
+  function patchSpineAlphaBlending() {
+    // True Porter-Duff compositing on transparent WebGL canvas:
+    // For Normal (0) & Screen (3) with PMA: outA = srcA * ONE + dstA * (1 - srcA).
+    // Spine 4.1.40 shipped `premultipliedAlpha ? SRC_ALPHA : ONE` which shrinks
+    // framebuffer alpha to srcA^2 while leaving RGB at srcA, creating white halos!
+    const ONE = 1;
+    const ZERO = 0;
+    const ONE_MINUS_SRC_ALPHA = 771;
+
+    spine.WebGLBlendModeConverter.getSourceAlphaGLBlendMode = function (blendMode, premultipliedAlpha) {
+      switch (blendMode) {
+        case 0: // Normal
+          return ONE;
+        case 1: // Additive — keep glow purely additive without polluting canvas alpha
+          return premultipliedAlpha ? ZERO : ONE;
+        case 2: // Multiply
+          return ZERO;
+        case 3: // Screen
+          return ONE;
+        default:
+          return ONE;
+      }
+    };
+
+    spine.WebGLBlendModeConverter.getDestAlphaGLBlendMode = function (blendMode, premultipliedAlpha) {
+      switch (blendMode) {
+        case 0: // Normal
+          return ONE_MINUS_SRC_ALPHA;
+        case 1: // Additive
+          return ONE;
+        case 2: // Multiply
+          return ONE;
+        case 3: // Screen
+          return ONE_MINUS_SRC_ALPHA;
+        default:
+          return ONE_MINUS_SRC_ALPHA;
+      }
+    };
+  }
+
   function init(canvasEl) {
     canvas = canvasEl;
+    patchSpineAlphaBlending();
+
     context = new spine.ManagedWebGLRenderingContext(canvas, {
       alpha: true,
       premultipliedAlpha: true,
@@ -45,9 +88,8 @@ window.StartorchSpineStage = (() => {
       throw new Error('WebGL tidak tersedia di browser ini.');
     }
 
-    // Critical fix: Wuthering Waves Spine WebP textures are pre-multiplied alpha (PMA),
-    // even when .atlas omits `pma:true`. Prevent WebGL from double-multiplying alpha
-    // during upload and tell SkeletonRenderer to blend with ONE / ONE_MINUS_SRC_ALPHA.
+    // Do NOT premultiply again during WebGL upload because the .webp files
+    // already contain premultiplied RGB channels.
     spine.GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 
@@ -133,14 +175,12 @@ window.StartorchSpineStage = (() => {
     const skeletonBinary = new spine.SkeletonBinary(attachmentLoader);
     const skeletonData = skeletonBinary.readSkeletonData(new Uint8Array(skelBuffer));
 
-    // Diagnostic animation list log (helpful for Spine inspection across all characters)
     const animList = skeletonData.animations.map((a) => `${a.name} (${a.duration.toFixed(2)}s)`);
     console.info(
       `[PE-LAB Spine] ${charConfig.name} (${charConfig.id}) | ver ${skeletonData.version} | animations:`,
       animList
     );
 
-    // Measure accurate bounds on first frame of idle animation
     const probeSkeleton = new spine.Skeleton(skeletonData);
     probeSkeleton.setToSetupPose();
     const probeState = new spine.AnimationState(new spine.AnimationStateData(skeletonData));
@@ -199,7 +239,6 @@ window.StartorchSpineStage = (() => {
     resizeCanvas();
     drawFrame(0);
 
-    // Only auto-capture thumbnail if character doesn't already have a dedicated static thumbnail
     if (onThumbnail && !charConfig.thumbnail && !thumbnailCache.has(charConfig.id)) {
       const thumb = captureMiniThumbnail();
       if (thumb) {
@@ -318,6 +357,7 @@ window.StartorchSpineStage = (() => {
     computeCamera();
 
     gl.viewport(0, 0, canvas.width, canvas.height);
+    // Strict transparent black clear — zero white bleed
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
 

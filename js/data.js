@@ -1,6 +1,6 @@
 /* ==========================================================================
-   data.js — PE-LAB // Startorch Academy Locations & 12 Persona Profiles
-   144 in-character praise lines (12 per character across 3 moods) + Overdrive
+   data.js — PE-LAB (Personal Experiment - Lab) // Startorch Academy
+   13 Characters (incl. Denia), 156 In-Character Praises, 58 Voices, 10 BGMs
    ========================================================================== */
 
 window.STARTORCH_BGS = [
@@ -14,6 +14,36 @@ window.STARTORCH_BGS = [
   { id: 'polar', name: 'Polar Research Outpost', path: 'BG/Polar_Research_Outpost.webp' },
   { id: 'archive', name: 'Spacetrek Archive', path: 'BG/Spacetrek_Archive.webp' },
   { id: 'freight', name: 'Freight Zone', path: 'BG/Startorch_Academy_-_Freight_Zone.webp' }
+];
+
+// 10 Official Lahai-Roi BGM tracks (Somber Starflash is main #1; lazy-loaded on play)
+window.STARTORCH_BGMS = [
+  { id: 'somber', title: 'Somber Starflash', tag: 'Main Theme', path: 'BGM/Somber Starflash [dqlx9Z0w6VY].mp3' },
+  { id: 'class', title: 'Class Dismissed', tag: 'Campus Radio', path: 'BGM/Class Dismissed [w500-jeh-ck].mp3' },
+  { id: 'future', title: 'Future as You See It', tag: 'Campus Radio', path: 'BGM/Future as You See It [t1-tBIWZ22A].mp3' },
+  { id: 'gaze', title: 'Gaze Again into the Faraway', tag: 'Campus Radio', path: 'BGM/Gaze Again into the Faraway [yIfSda93zwA].mp3' },
+  { id: 'quiet', title: 'Hidden in the Quiet', tag: 'Campus Radio', path: 'BGM/Hidden in the Quiet [qhzp4th8n1c].mp3' },
+  { id: 'horizon', title: 'Horizon of Space', tag: 'Campus Radio', path: 'BGM/Horizon of Space [xm9XSGfv5mo].mp3' },
+  { id: 'hotnight', title: 'Hot Night Inspiration', tag: 'Campus Radio', path: 'BGM/Hot Night Inspiration [XI3UOYcQ-jc].mp3' },
+  { id: 'newwind', title: 'Like the New Wind', tag: 'Campus Radio', path: 'BGM/Like the New Wind [WRo0tXDlf-4].mp3' },
+  { id: 'lull', title: 'Lull Before the Exam Storm', tag: 'Campus Radio', path: 'BGM/Lull Before the Exam Storm [oWv0GqqEf1M].mp3' },
+  { id: 'midday', title: 'The Sound of Midday Bells', tag: 'Campus Radio', path: 'BGM/The Sound of Midday Bells [o9_4YO2B434].mp3' }
+];
+
+// Default YouTube Radio links (0 KB local storage — streamed via YouTube IFrame Embed)
+window.STARTORCH_YT_PRESETS = [
+  {
+    label: 'Lahai-Roi Official OST Playlist',
+    url: 'https://music.youtube.com/playlist?list=OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94',
+    type: 'playlist',
+    id: 'OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94'
+  },
+  {
+    label: 'Somber Starflash (YT)',
+    url: 'https://www.youtube.com/watch?v=dqlx9Z0w6VY',
+    type: 'video',
+    id: 'dqlx9Z0w6VY'
+  }
 ];
 
 // Shared Rover praise bank (used by both F-Rover & M-Rover)
@@ -54,6 +84,15 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Aemeth',
     atlasFile: 'Portraits_Aimisi.atlas',
     skelFile: 'Portraits_Aimisi.skel',
+    voices: {
+      intro: 'Voice/Aemeth V/play_favor_word_aimisi_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Aemeth V/play_favor_word_aimisi_sys_gacha_ja.opus',
+        'Voice/Aemeth V/play_favor_word_aimisi_sys_jointeam_01_ja.opus',
+        'Voice/Aemeth V/play_favor_word_aimisi_sys_jointeam_02_ja.opus',
+        'Voice/Aemeth V/play_favor_word_aimisi_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.04, fullYOffset: 0.02 },
     overdriveLine: 'ENCORE UNTUK {name}!! ♪ Semua lampu panggung Startorch hari ini nyala khusus buat kamu! Kamu keren bangeeet!!',
     praises: {
@@ -85,13 +124,22 @@ window.STARTORCH_CHARACTERS = [
     role: 'Spacetrek Collective · Project Head',
     shortRole: 'Professor',
     elementTag: 'Fusion · Astral',
-    thumbnail: null, // Auto-captured from Live2D WebGL until static thumbnail is added
+    thumbnail: 'thumbnail/T_IconRoleHead256_Mornye_UI.avif',
     accent: '#f97316',
     accent2: '#fbbf24',
     bgId: 'spacetrek',
     spineDir: 'L2D/Mornye L2D',
     atlasFile: 'Portraits_Moning.atlas',
     skelFile: 'Portraits_Moning.skel',
+    voices: {
+      intro: 'Voice/Mornye V/play_favor_word_moning_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Mornye V/play_favor_word_moning_sys_gacha_ja.opus',
+        'Voice/Mornye V/play_favor_word_moning_sys_jointeam_01_ja.opus',
+        'Voice/Mornye V/play_favor_word_moning_sys_jointeam_02_ja.opus',
+        'Voice/Mornye V/play_favor_word_moning_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'E-eh?! {name}, aku baru saja memverifikasi spektrum resonansimu dan... hasilnya anomali positif 99,9%! M-maksudku... kamu luar biasa sekali!',
     praises: {
@@ -123,13 +171,22 @@ window.STARTORCH_CHARACTERS = [
     role: 'Startorch Prep Student · Spectro Ace',
     shortRole: 'Prep Student',
     elementTag: 'Spectro · Skater',
-    thumbnail: null,
+    thumbnail: 'thumbnail/T_IconRoleHead256_Lynae_UI.avif',
     accent: '#eab308',
     accent2: '#38bdf8',
     bgId: 'teaching',
     spineDir: 'L2D/Lynae',
     atlasFile: 'Portraits_Linnai.atlas',
     skelFile: 'Portraits_Linnai.skel',
+    voices: {
+      intro: 'Voice/Lynae V/play_favor_word_linnai_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Lynae V/play_favor_word_linnai_sys_gacha_ja.opus',
+        'Voice/Lynae V/play_favor_word_linnai_sys_jointeam_01_ja.opus',
+        'Voice/Lynae V/play_favor_word_linnai_sys_jointeam_02_ja.opus',
+        'Voice/Lynae V/play_favor_word_linnai_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.15, fullScale: 1.04, fullYOffset: 0.02 },
     overdriveLine: 'YOOO {name}!! Baru meluncur lewat koridor langsung keliatan aura juara kamu! Gas terus, aku selalu di barisan depan buat nge-hype kamu!',
     praises: {
@@ -168,6 +225,15 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Sigrika',
     atlasFile: 'Portraits_Xigelika.atlas',
     skelFile: 'Portraits_Xigelika.skel',
+    voices: {
+      intro: 'Voice/Sigrika V/play_favor_word_xigelika_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Sigrika V/play_favor_word_xigelika_sys_gacha_ja.opus',
+        'Voice/Sigrika V/play_favor_word_xigelika_sys_jointeam_01_ja.opus',
+        'Voice/Sigrika V/play_favor_word_xigelika_sys_jointeam_02_ja.opus',
+        'Voice/Sigrika V/play_favor_word_xigelika_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Hehe, ketemu juga sama bintang kampus hari ini! {name}, kamu keren banget lho—ayo nanti kita rayain bareng di Culinary Station!',
     praises: {
@@ -192,6 +258,52 @@ window.STARTORCH_CHARACTERS = [
     }
   },
   {
+    id: 'denia',
+    name: 'Denia',
+    shortName: 'Denia',
+    badge: 'DN',
+    role: 'Department of Voidmatters · Campus Slacker',
+    shortRole: 'Voidmatters',
+    elementTag: 'Fusion · Gentle',
+    thumbnail: 'thumbnail/T_IconRoleHead256_Denia_UI.avif',
+    accent: '#fb7185',
+    accent2: '#f97316',
+    bgId: 'dorm',
+    spineDir: 'L2D/Denia',
+    atlasFile: 'Portraits_Daniya.atlas',
+    skelFile: 'Portraits_Daniya.skel',
+    voices: {
+      intro: 'Voice/Denia V/play_favor_word_daniya_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Denia V/play_favor_word_daniya_sys_jointeam_01_ja.opus',
+        'Voice/Denia V/play_favor_word_daniya_sys_jointeam_02_ja.opus',
+        'Voice/Denia V/play_favor_word_daniya_sys_jointeam_03_ja.opus'
+      ]
+    },
+    framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
+    overdriveLine: 'Hoaam~ eh, lagi rame banget ya? Kalau soal {name}, aku ikut bangun deh buat tepuk tangan! Kamu tuh tulus dan keren banget, seriusan~',
+    praises: {
+      tired: [
+        'Hoaam... hei {name}, sini deh bolos capek bareng aku sebentar~ Aku tuh ahli banget soal istirahat di tengah kuliah, jadi percaya deh: kamu udah berjuang super keras hari ini, waktunya rebahan tanpa rasa bersalah!',
+        'Senyum dikit yuk, {name}... tapi kalau lagi capek banget nggak usah dipaksa juga nggak apa-apa. Aku tahu gimana rasanya terus memakai topeng kuat. Di sini kamu boleh istirahat dengan jujur—kamu udah hebat banget.',
+        'Kelihatannya bahumu kaku banget ya, {name}? Yuk duduk di sudut paling adem, nggak usah mikirin tugas dulu. Hari ini kamu udah bertahan keren banget, besok baru kita lanjut pelan-pelan.',
+        'Tau nggak, {name}? Kadang hal paling berani yang bisa kita lakukan waktu capek itu cuma berhenti sebentar dan bilang "aku udah cukup berusaha hari ini". Dan buatmu, itu 100% benar.'
+      ],
+      work: [
+        'Wah~ {name} rajin banget sih?! Beda banget sama aku yang sering ketiduran di kelas Voidmatters, haha. Serius deh, ngelihat kamu bisa ngeberesin semuanya serapi itu bikin aku beneran kagum!',
+        'Keren lho, {name}! Kamu nggak pernah menyerah begitu aja meskipun jalannya ribet. Kurasa kalau orang setekun kamu terus melangkah, ceritanya suatu hari pasti punya akhir yang indah, kan?',
+        'Yeay, selesai juga ya, {name}~ Aku udah siapin tepuk tangan paling hangat buat kamu! Usahamu hari ini mungkin kelihatan sederhana, tapi di mataku itu beneran bersinar.',
+        'Hebat banget, {name}! Aku sampai ikutan melek nih gara-gara lihat progresmu! Nanti habis ini kita cari camilan enak di kampus ya—kamu pantas banget dapat hadiah!'
+      ],
+      boost: [
+        'Hehe, {name}, kali ini senyumku 100% asli tanpa latihan di depan cermin lho—soalnya lihat orang sehangat dan segigih kamu tuh beneran bikin hati adem. Kamu hebat banget!',
+        'Di akademi sebesar Startorch ini, gampang banget merasa kecil... tapi percayalah, {name}, kehadiranmu itu beneran nyata dan berharga buat orang-orang di sekitarmu. Termasuk buat aku.',
+        'Kalau hari ini terasa agak mendung, ingat kata-kataku ya, {name}: selama kamu nggak menyerah pada dirimu sendiri, selalu ada hari baik yang menunggumu. Dan kamu udah melakukannya dengan luar biasa!',
+        'Aku ikut banyak banget klub di kampus, tapi kalau ada "Klub Penggemar {name}", aku daftar paling depan deh~ Kamu keren, baik, dan jauh lebih kuat daripada yang kamu kira!'
+      ]
+    }
+  },
+  {
     id: 'luuk',
     name: 'Luuk Herssen',
     shortName: 'Luuk',
@@ -206,6 +318,14 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Luuk',
     atlasFile: 'Portraits_Luhesi.atlas',
     skelFile: 'Portraits_Luhesi.skel',
+    voices: {
+      intro: 'Voice/Luuk V/play_favor_word_luhesi_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Luuk V/play_favor_word_luhesi_sys_jointeam_01_ja.opus',
+        'Voice/Luuk V/play_favor_word_luhesi_sys_jointeam_02_ja.opus',
+        'Voice/Luuk V/play_favor_word_luhesi_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.16, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Tenang saja, {name}. Dari sudut pandang medis maupun pribadi, ketangguhanmu hari ini layak mendapat apresiasi tertinggi. Jangan lupa minum air hangat, ya.',
     praises: {
@@ -244,6 +364,15 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Lucilla',
     atlasFile: 'Portraits_LuoSeLa.atlas',
     skelFile: 'Portraits_LuoSeLa.skel',
+    voices: {
+      intro: 'Voice/Lucilla V/play_favor_word_luosela_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Lucilla V/play_favor_word_luosela_sys_gacha_ja.opus',
+        'Voice/Lucilla V/play_favor_word_luosela_sys_jointeam_01_ja.opus',
+        'Voice/Lucilla V/play_favor_word_luosela_sys_jointeam_02_ja.opus',
+        'Voice/Lucilla V/play_favor_word_luosela_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.16, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Oh? Seluruh akademi sedang membicarakanmu rupanya, {name}. Sebagai Kepala Sekolah, aku dengan resmi menyatakan: kamu kebanggaan Startorch hari ini.',
     praises: {
@@ -275,13 +404,22 @@ window.STARTORCH_CHARACTERS = [
     role: 'Startorch Academy · Enigmatic Resonator',
     shortRole: 'Resonator',
     elementTag: 'Havoc · Enigmatic',
-    thumbnail: null,
+    thumbnail: 'thumbnail/T_IconRoleHead256_Chisa_UI.avif',
     accent: '#c026d3',
     accent2: '#fb7185',
     bgId: 'archive',
     spineDir: 'L2D/Chisa L2D',
     atlasFile: 'Portraits_Qianxiao.atlas',
     skelFile: 'Portraits_Qianxiao.skel',
+    voices: {
+      intro: 'Voice/Chisa V/play_favor_word_qianxiao_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Chisa V/play_favor_word_qianxiao_sys_gacha_ja.opus',
+        'Voice/Chisa V/play_favor_word_qianxiao_sys_jointeam_01_ja.opus',
+        'Voice/Chisa V/play_favor_word_qianxiao_sys_jointeam_02_ja.opus',
+        'Voice/Chisa V/play_favor_word_qianxiao_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Bahkan jika waktu berputar seribu kali lagi, {name}, keteguhanmu hari ini akan tetap menjadi hal yang paling patut dikenang.',
     praises: {
@@ -320,6 +458,15 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Hiyuki',
     atlasFile: 'Portraits_Feixue.atlas',
     skelFile: 'Portraits_Feixue.skel',
+    voices: {
+      intro: 'Voice/Hiyuki V/play_favor_word_feixue_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Hiyuki V/play_favor_word_feixue_sys_gacha_ja.opus',
+        'Voice/Hiyuki V/play_favor_word_feixue_sys_jointeam_01_ja.opus',
+        'Voice/Hiyuki V/play_favor_word_feixue_sys_jointeam_02_ja.opus',
+        'Voice/Hiyuki V/play_favor_word_feixue_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.17, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Di bawah gugurnya sakura dan dinginnya salju, aku menyaksikan keteguhanmu, {name}. Tekad sepertimu sungguh layak menerima penghormatan terdalam.',
     praises: {
@@ -358,6 +505,14 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Frover',
     atlasFile: 'Portraits_Female_Skin1.atlas',
     skelFile: 'Portraits_Female_Skin1.skel',
+    voices: {
+      intro: null,
+      lines: [
+        'Voice/Frover V/play_favor_word_nvzhu_join_team_01_ja.opus',
+        'Voice/Frover V/play_favor_word_nvzhu_join_team_02_ja.opus',
+        'Voice/Frover V/play_favor_word_nvzhu_join_team_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Hei {name}, lihat sekelilingmu—semua orang di Startorch tahu seberapa hebatnya kamu! Aku ikut bangga banget sama perjalananmu hari ini!',
     praises: ROVER_PRAISES
@@ -377,6 +532,14 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Mrover',
     atlasFile: 'PortraitsMale_Skin1.atlas',
     skelFile: 'PortraitsMale_Skin1.skel',
+    voices: {
+      intro: null,
+      lines: [
+        'Voice/Mrover V/play_favor_word_nanzhu_join_team_01_ja.opus',
+        'Voice/Mrover V/play_favor_word_nanzhu_join_team_02_ja.opus',
+        'Voice/Mrover V/play_favor_word_nanzhu_join_team_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'Mantap, {name}! Nggak perlu diragukan lagi, kamu beneran keren hari ini. Kapan pun kamu butuh partner jalan bareng, aku selalu ada di sini!',
     praises: ROVER_PRAISES
@@ -396,6 +559,14 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Lucy',
     atlasFile: 'Portraits_Lucy.atlas',
     skelFile: 'Portraits_Lucy.skel',
+    voices: {
+      intro: 'Voice/Lucy V/play_favor_word_luxi_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Lucy V/play_favor_word_luxi_sys_jointeam_01_ja.opus',
+        'Voice/Lucy V/play_favor_word_luxi_sys_jointeam_02_ja.opus',
+        'Voice/Lucy V/play_favor_word_luxi_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.16, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: '...Hmph. Aku nggak biasa ikut keramaian begini, tapi khusus buat {name}, pengecualian deh. Kamu beneran solid. Jangan sampai kehilangan mimpimu.',
     praises: {
@@ -434,6 +605,15 @@ window.STARTORCH_CHARACTERS = [
     spineDir: 'L2D/Rebecca',
     atlasFile: 'Portraits_Rebecca.atlas',
     skelFile: 'Portraits_Rebecca.skel',
+    voices: {
+      intro: 'Voice/Rebecca V/play_favor_word_libeika_sys_introduction_ja.opus',
+      lines: [
+        'Voice/Rebecca V/play_favor_word_libeika_sys_gacha_ja.opus',
+        'Voice/Rebecca V/play_favor_word_libeika_sys_jointeam_01_ja.opus',
+        'Voice/Rebecca V/play_favor_word_libeika_sys_jointeam_02_ja.opus',
+        'Voice/Rebecca V/play_favor_word_libeika_sys_jointeam_03_ja.opus'
+      ]
+    },
     framing: { portraitScale: 0.72, portraitYOffset: 0.14, fullScale: 1.05, fullYOffset: 0.02 },
     overdriveLine: 'WOOOII {name}!! DENGAR YA, LO ITU TOP TIER! KALO ADA YANG BERANI BIKIN LO DOWN, SINI KASIH TAU GUE BIAR GUE BERESIN!!',
     praises: {
