@@ -1967,73 +1967,110 @@ button, input {
   color: #fff;
 }
 
-/* YouTube Radio Tab */
+/* Locked Fleet Snowfluff Radio Tab */
 
-.yt-helper-text {
-  margin: 0 0 10px;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: var(--ink-soft);
+.fleet-player-card {
+  background: linear-gradient(135deg, #271b38, #1d3557, #1b4353);
+  border: 1.5px solid rgba(255, 107, 169, 0.4);
 }
 
-.yt-form {
+.fleet-now-row {
   display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.yt-form .text-input {
-  flex: 1;
-  padding: 9px 12px;
-  font-size: 0.84rem;
-}
-
-.yt-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 13px;
   margin-bottom: 12px;
 }
 
-.yt-preset-btn {
-  border: 1.5px solid rgba(27, 36, 50, 0.13);
-  background: #fff;
-  color: var(--ink);
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
-
-.yt-preset-btn:hover {
-  border-color: var(--char-accent);
-  background: var(--char-soft);
-}
-
-.yt-player-wrap {
-  width: 100%;
-  aspect-ratio: 16 / 9;
+.fleet-cover-wrap {
+  width: 64px;
+  height: 64px;
   border-radius: 16px;
   overflow: hidden;
-  background: #141e2e;
-  display: grid;
-  place-items: center;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  background: rgba(255, 107, 169, 0.2);
+  flex-shrink: 0;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.yt-player-wrap iframe {
+.fleet-cover-wrap.is-spinning {
+  border-color: #ff6ba9;
+  box-shadow: 0 0 0 3px rgba(255, 107, 169, 0.32), 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: fleet-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes fleet-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+.fleet-cover-wrap img {
   width: 100%;
   height: 100%;
-  border: 0;
+  object-fit: cover;
+  display: block;
 }
 
-.yt-placeholder {
-  padding: 20px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 0.85rem;
+.fleet-now-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.fleet-now-meta .radio-now-title {
+  margin: 2px 0 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fleet-tag {
+  color: #f9a8d4;
+}
+
+.fleet-status-line {
+  display: block;
+  font-size: 0.72rem;
   font-weight: 600;
+  color: rgba(248, 250, 252, 0.76);
+}
+
+.fleet-item-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fleet-ext-link {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(27, 36, 50, 0.07);
+  color: var(--ink-soft);
+  text-decoration: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.fleet-ext-link:hover {
+  background: var(--char-accent);
+  color: #fff;
+}
+
+/* Keeps YT player alive across modal close/tab switch while preventing clicks to other videos */
+.fleet-yt-hidden {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 200px;
+  height: 200px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
 }
 
 /* ---------- About PE-LAB, Origin Story & Credits Modal ---------- */

@@ -30,20 +30,18 @@ window.STARTORCH_BGMS = [
   { id: 'midday', title: 'The Sound of Midday Bells', tag: 'Campus Radio', path: 'BGM/The Sound of Midday Bells [o9_4YO2B434].mp3' }
 ];
 
-// Default YouTube Radio links (0 KB local storage — streamed via YouTube IFrame Embed)
-window.STARTORCH_YT_PRESETS = [
-  {
-    label: 'Lahai-Roi Official OST Playlist',
-    url: 'https://music.youtube.com/playlist?list=OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94',
-    type: 'playlist',
-    id: 'OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94'
-  },
-  {
-    label: 'Somber Starflash (YT)',
-    url: 'https://www.youtube.com/watch?v=dqlx9Z0w6VY',
-    type: 'video',
-    id: 'dqlx9Z0w6VY'
-  }
+// 10 Fixed Fleet Snowfluff Radio tracks (locked YouTube IDs — streamed via YT IFrame API, 0 KB repo weight)
+window.FLEET_SNOWFLUFF_TRACKS = [
+  { id: 'fL-izkjgm14', title: 'Unwavering Startorch', tag: 'Fleet Snowfluff' },
+  { id: 'bPS8Ii6Ef14', title: 'A Small Miracle', tag: 'Full Ver.' },
+  { id: '78masZti800', title: 'Brand New Sky', tag: 'Fleet Snowfluff' },
+  { id: 'BA5-6cVIRQQ', title: 'Paper Plane', tag: 'Aemeath EP' },
+  { id: 'SeNRcGbpR4M', title: 'Fallen Petals', tag: 'Fleet Snowfluff' },
+  { id: 'Oy1S_lHGIZI', title: 'Indigo Universe', tag: 'Fleet Snowfluff' },
+  { id: 'sv3YtuidrQA', title: "Fleet Snowfluff's Practice Time", tag: 'Practice' },
+  { id: 'lPQ2AqeMsII', title: 'The Moored Boat', tag: 'Lahai-Roi' },
+  { id: 'y9TOk-1TiLE', title: 'Deadline Disco', tag: 'Campus Groove' },
+  { id: 'GdKJ5FZ0KXc', title: 'A Small Miracle (Fly Toward Spring)', tag: 'Special Ver.' }
 ];
 
 // Shared Rover praise bank (used by both F-Rover & M-Rover)

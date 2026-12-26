@@ -1,19 +1,25 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PEMUJIAN — PE-LAB // Startorch Academy</title>
-  <meta name="description" content="PEMUJIAN — Proyek fan-made dari PE-LAB (Personal Experiment - Lab) bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine, Voice, & Campus Radio." />
+  <meta name="description"
+    content="PEMUJIAN — Proyek fan-made dari PE-LAB (Personal Experiment - Lab) bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine, Voice, & Campus Radio." />
   <link rel="icon" type="image/png" href="FleetSnowfluff-Favicon.png" />
+  <link rel="preload" as="audio" href="BGM/Somber%20Starflash%20%5Bdqlx9Z0w6VY%5D.mp3" />
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
 
   <link rel="stylesheet" href="css/style.css" />
 </head>
+
 <body>
   <!-- Dynamic Campus Background Layer -->
   <div class="bg-stage" aria-hidden="true">
@@ -37,7 +43,8 @@
         <div class="brand-text">
           <div class="brand-title-row">
             <h1 class="brand-title">PEMUJIAN</h1>
-            <button type="button" id="btn-brand-pelab" class="brand-pill" title="Personal Experiment - Lab · Klik untuk cerita asal-usul & credits">PE-LAB</button>
+            <button type="button" id="btn-brand-pelab" class="brand-pill"
+              title="Personal Experiment - Lab · Klik untuk cerita asal-usul & credits">PE-LAB</button>
           </div>
           <p class="brand-sub">Personal Experiment - Lab · Startorch Academy</p>
         </div>
@@ -57,7 +64,8 @@
         </div>
         <div class="meter-foot">
           <span id="praise-count-label">0 pujian diterima</span>
-          <button type="button" id="btn-overdrive-top" class="btn-overdrive-mini" disabled title="Penuhkan meter hingga 100% untuk Overdrive!">
+          <button type="button" id="btn-overdrive-top" class="btn-overdrive-mini" disabled
+            title="Penuhkan meter hingga 100% untuk Overdrive!">
             ⚡ OVERDRIVE
           </button>
         </div>
@@ -79,7 +87,8 @@
           <span id="voice-icon">🗣️</span>
         </button>
 
-        <button type="button" id="btn-journal" class="icon-btn icon-btn-badge" title="Jurnal Pujian (Riwayat & Favorit)">
+        <button type="button" id="btn-journal" class="icon-btn icon-btn-badge"
+          title="Jurnal Pujian (Riwayat & Favorit)">
           <span>📖</span>
           <span class="mini-count is-zero" id="fav-count-badge">0</span>
         </button>
@@ -125,7 +134,8 @@
       </button>
 
       <!-- Live2D Spine WebGL Stage -->
-      <div class="l2d-container" id="l2d-container" title="Klik untuk interaksi · Drag untuk geser · Scroll untuk zoom · Double-klik untuk reset">
+      <div class="l2d-container" id="l2d-container"
+        title="Klik untuk interaksi · Drag untuk geser · Scroll untuk zoom · Double-klik untuk reset">
         <canvas id="spine-canvas"></canvas>
 
         <!-- Loading Overlay -->
@@ -149,7 +159,8 @@
               <span class="overdrive-badge">⚡ PE-LAB · STARTORCH OVERDRIVE</span>
               <h2 class="overdrive-title">#pujian-darurat-kampus</h2>
             </div>
-            <button type="button" id="btn-close-overdrive" class="btn-close-round" aria-label="Tutup Overdrive">✕</button>
+            <button type="button" id="btn-close-overdrive" class="btn-close-round"
+              aria-label="Tutup Overdrive">✕</button>
           </div>
           <div class="overdrive-feed" id="overdrive-feed"></div>
           <div class="overdrive-footer" id="overdrive-footer">
@@ -214,7 +225,8 @@
         <div class="roster-header">
           <div class="roster-title-group">
             <span class="roster-title">🎓 WARGA STARTORCH ACADEMY (13)</span>
-            <span class="roster-progress-pill" id="roster-progress-pill" title="Jumlah warga yang sudah memujimu">1 / 13 Terkumpul</span>
+            <span class="roster-progress-pill" id="roster-progress-pill" title="Jumlah warga yang sudah memujimu">1 / 13
+              Terkumpul</span>
           </div>
           <div class="roster-header-actions">
             <span class="roster-tip">Pakai ← / → untuk pindah</span>
@@ -226,7 +238,8 @@
 
         <div class="roster-carousel">
           <button type="button" id="btn-roster-prev" class="roster-nav" aria-label="Geser kiri">‹</button>
-          <div class="roster-strip" id="roster-strip" role="listbox" aria-label="Daftar Karakter Startorch Academy"></div>
+          <div class="roster-strip" id="roster-strip" role="listbox" aria-label="Daftar Karakter Startorch Academy">
+          </div>
           <button type="button" id="btn-roster-next" class="roster-nav" aria-label="Geser kanan">›</button>
         </div>
       </div>
@@ -246,18 +259,13 @@
 
       <form id="form-name" class="modal-form">
         <p class="modal-desc">
-          Selamat datang di <strong>PEMUJIAN</strong> (seri <strong>PE-LAB</strong>)! Masukin nama panggilanmu biar semua 13 warga Startorch Academy bisa menyapa &amp; muji kamu langsung pakai namamu.
+          Selamat datang di <strong>PEMUJIAN</strong> (seri <strong>PE-LAB</strong>)! Masukin nama panggilanmu biar
+          semua 13 warga Startorch Academy bisa menyapa &amp; muji kamu langsung pakai namamu.
         </p>
 
         <label class="input-label" for="input-student-name">Nama Panggilanmu</label>
-        <input
-          type="text"
-          id="input-student-name"
-          class="text-input"
-          maxlength="24"
-          placeholder="Contoh: Fikri, Rover, atau kosongin aja..."
-          autocomplete="off"
-        />
+        <input type="text" id="input-student-name" class="text-input" maxlength="24"
+          placeholder="Contoh: Fikri, Rover, atau kosongin aja..." autocomplete="off" />
 
         <div class="modal-actions">
           <button type="button" id="btn-name-skip" class="btn-ghost">Panggil "Resonator" aja</button>
@@ -273,14 +281,14 @@
       <div class="modal-head">
         <div>
           <h3>🎵 Startorch Campus Radio</h3>
-          <p class="modal-sub">Lazy-loaded BGM Lahai-Roi &amp; Streaming YouTube Radio</p>
+          <p class="modal-sub">Campus BGM Lahai-Roi &amp; Fleet Snowfluff Official Radio</p>
         </div>
         <button type="button" id="btn-close-radio" class="btn-close-round" aria-label="Tutup">✕</button>
       </div>
 
       <div class="journal-tabs">
         <button type="button" class="radio-tab is-active" data-rtab="local">📻 Campus BGM (10)</button>
-        <button type="button" class="radio-tab" data-rtab="youtube">🎤 Fleet Snowfluff / YT Link</button>
+        <button type="button" class="radio-tab" data-rtab="fleet">🎤 Fleet Snowfluff (10)</button>
       </div>
 
       <!-- Tab 1: Local 10 MP3 BGM -->
@@ -307,30 +315,34 @@
         <div class="bgm-list" id="bgm-list"></div>
       </div>
 
-      <!-- Tab 2: YouTube Embed Link Radio (0 MB local!) -->
-      <div class="radio-pane" id="radio-pane-youtube">
-        <p class="yt-helper-text">
-          Nggak perlu download MP3! Cukup tempel link lagu atau playlist <strong>Fleet Snowfluff</strong> dari <strong>YouTube / YouTube Music</strong> di bawah ini buat langsung diputar (0 KB beban repo!).
-        </p>
-
-        <form id="form-yt-link" class="yt-form">
-          <input
-            type="url"
-            id="input-yt-url"
-            class="text-input"
-            placeholder="Tempel link YouTube / YT Music (video atau playlist)..."
-            required
-          />
-          <button type="submit" class="btn-primary">▶ Putar</button>
-        </form>
-
-        <div class="yt-presets" id="yt-presets"></div>
-
-        <div class="yt-player-wrap" id="yt-player-wrap">
-          <div class="yt-placeholder" id="yt-placeholder">
-            🎤 Pilih preset atau tempel link playlist Fleet Snowfluff di atas untuk mulai memutar!
+      <!-- Tab 2: Locked Fleet Snowfluff Radio (10 Fixed Curated Tracks, 0 KB local) -->
+      <div class="radio-pane" id="radio-pane-fleet">
+        <div class="radio-player-card fleet-player-card">
+          <div class="fleet-now-row">
+            <div class="fleet-cover-wrap" id="fleet-cover-wrap">
+              <img src="FleetSnowfluff-Favicon.png" alt="Fleet Snowfluff" id="fleet-cover-img" />
+            </div>
+            <div class="fleet-now-meta">
+              <span class="radio-now-tag fleet-tag" id="fleet-now-tag">FLEET SNOWFLUFF · FIXED RADIO</span>
+              <h4 class="radio-now-title" id="fleet-now-title">Unwavering Startorch</h4>
+              <span class="fleet-status-line" id="fleet-status-line">10 lagu resmi terkunci · Klik ▶ untuk putar</span>
+            </div>
+          </div>
+          <div class="radio-controls">
+            <button type="button" id="btn-fleet-prev" class="radio-ctrl-btn" title="Lagu sebelumnya">⏮</button>
+            <button type="button" id="btn-fleet-play" class="radio-ctrl-play" title="Putar / Jeda">▶</button>
+            <button type="button" id="btn-fleet-next" class="radio-ctrl-btn" title="Lagu berikutnya">⏭</button>
+            <button type="button" id="btn-fleet-shuffle" class="radio-ctrl-btn" title="Mode Acak (Shuffle)">🔀</button>
+            <button type="button" id="btn-fleet-loop" class="radio-ctrl-btn" title="Ulangi 1 Lagu">🔂</button>
+          </div>
+          <div class="radio-volume-row">
+            <span>🔉</span>
+            <input type="range" id="fleet-volume-slider" min="0" max="100" value="34" aria-label="Volume Fleet Snowfluff Radio" />
+            <span id="fleet-volume-val">34%</span>
           </div>
         </div>
+
+        <div class="bgm-list" id="fleet-list"></div>
       </div>
     </div>
   </div>
@@ -357,7 +369,8 @@
         <button type="button" id="btn-close-journal" class="btn-close-round" aria-label="Tutup">✕</button>
       </div>
       <div class="journal-tabs">
-        <button type="button" class="journal-tab is-active" data-tab="favorites">❤️ Favorit (<span id="tab-fav-count">0</span>)</button>
+        <button type="button" class="journal-tab is-active" data-tab="favorites">❤️ Favorit (<span
+            id="tab-fav-count">0</span>)</button>
         <button type="button" class="journal-tab" data-tab="history">🕒 Riwayat Terbaru</button>
       </div>
       <div class="journal-list" id="journal-list"></div>
@@ -390,15 +403,10 @@
         <button type="button" id="btn-close-card" class="btn-close-round" aria-label="Tutup">✕</button>
       </div>
       <div class="card-custom-row">
-        <label class="input-label" for="input-card-note">🎉 Baru kelar ngapain hari ini? <span class="opt-tag">(opsional, tercetak di kartu!)</span></label>
-        <input
-          type="text"
-          id="input-card-note"
-          class="text-input"
-          maxlength="60"
-          placeholder="Contoh: Revisi Bab 3 Skripsi, Kelar deadline, Bertahan hari Senin..."
-          autocomplete="off"
-        />
+        <label class="input-label" for="input-card-note">🎉 Baru kelar ngapain hari ini? <span
+            class="opt-tag">(opsional, tercetak di kartu!)</span></label>
+        <input type="text" id="input-card-note" class="text-input" maxlength="60"
+          placeholder="Contoh: Revisi Bab 3 Skripsi, Kelar deadline, Bertahan hari Senin..." autocomplete="off" />
       </div>
       <div class="card-preview-wrap">
         <canvas id="card-canvas" width="1200" height="675"></canvas>
@@ -429,9 +437,12 @@
             <span class="origin-badge">✨ ORIGIN STORY</span>
             <h4 class="origin-title">Bermula dari Web Buat Arsene</h4>
             <p class="origin-desc">
-              Web ini bermula waktu temanku <strong>Arsene</strong> nanya soal hosting web di GitHub. Aku langsung praktik bikin halaman sederhana yang isinya cuma muji Arsene—eh malah keterusan pengen bikin versi yang jauh lebih serius buat semua orang, jadilah <strong>PEMUJIAN</strong> ini!
+              Web ini bermula waktu temanku <strong>Arsene</strong> nanya soal hosting web di GitHub. Aku langsung
+              praktik bikin halaman sederhana yang isinya cuma muji Arsene—eh malah keterusan pengen bikin versi yang
+              jauh lebih serius buat semua orang, jadilah <strong>PEMUJIAN</strong> ini!
             </p>
-            <a href="https://fikrisalim-ra.github.io/Arsene/" target="_blank" rel="noopener noreferrer" class="origin-link">
+            <a href="https://fikrisalim-ra.github.io/Arsene/" target="_blank" rel="noopener noreferrer"
+              class="origin-link">
               🃏 Kunjungi Web Pertama (Arsene) ↗
             </a>
           </div>
@@ -441,7 +452,9 @@
         <div class="about-section">
           <h4>🧪 Apa itu PE-LAB?</h4>
           <p>
-            <strong>PE-LAB (Personal Experiment - Lab)</strong> adalah seri proyek eksperimen web pribadi berawalan “Pe-” (seperti <em>Penghitaman</em>, <em>Penghapusan</em>, <em>Pemujian</em>, hingga <em>Pencatatan</em> nanti) yang dibuat murni untuk belajar, eksplorasi, dan seru-seruan.
+            <strong>PE-LAB (Personal Experiment - Lab)</strong> adalah seri proyek eksperimen web pribadi berawalan
+            “Pe-” (seperti <em>Penghitaman</em>, <em>Penghapusan</em>, <em>Pemujian</em>, hingga <em>Pencatatan</em>
+            nanti) yang dibuat murni untuk belajar, eksplorasi, dan seru-seruan.
           </p>
         </div>
 
@@ -449,21 +462,30 @@
         <div class="about-section about-credits">
           <h4>📜 Disclaimer &amp; Credits</h4>
           <p class="disclaimer-box">
-            <strong>Fan-made project, not affiliated with Kuro Games.</strong> All character assets, Live2D, voices, and music belong to <strong>Kuro Games / Wuthering Waves</strong> (and respective crossover copyright holders). Website ini <strong>100% gratis &amp; non-komersial</strong>—dibuat bukan untuk mencari keuntungan.
+            <strong>Fan-made project, not affiliated with Kuro Games.</strong> All character assets, Live2D, voices, and
+            music belong to <strong>Kuro Games / Wuthering Waves</strong> (and respective crossover copyright holders).
+            Website ini <strong>100% gratis &amp; non-komersial</strong>—dibuat bukan untuk mencari keuntungan.
           </p>
           <ul class="credit-links">
             <li>
               <span>🎭 Live2D Spine, IconRoleHead &amp; Character Voices:</span>
-              <a href="https://wuwa.wiki/en/codex/resonators" target="_blank" rel="noopener noreferrer">wuwa.wiki/en/codex/resonators ↗</a>
+              <a href="https://wuwa.wiki/en/codex/resonators" target="_blank"
+                rel="noopener noreferrer">wuwa.wiki/en/codex/resonators ↗</a>
             </li>
             <li>
-              <span>🎵 10 BGM Official OST Lahai-Roi:</span>
-              <a href="https://music.youtube.com/playlist?list=OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94" target="_blank" rel="noopener noreferrer">YouTube Music Official Lahai-Roi Playlist ↗</a>
+              <span>🎵 Official OST Lahai-Roi:</span>
+              <a href="https://music.youtube.com/playlist?list=OLAK5uy_nu73shm3kW3e9yPgo7ppI30PNRBEEgH94"
+                target="_blank" rel="noopener noreferrer">YouTube Music Official Lahai-Roi Playlist ↗</a>
             </li>
           </ul>
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- Persistent Non-Interactive Host for Locked Fleet Snowfluff YT Radio -->
+  <div class="fleet-yt-hidden" aria-hidden="true">
+    <div id="fleet-yt-host"></div>
   </div>
 
   <!-- Toast Notification -->
@@ -478,4 +500,5 @@
   <script src="js/card-generator.js"></script>
   <script src="js/app.js"></script>
 </body>
+
 </html>

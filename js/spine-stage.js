@@ -9,6 +9,7 @@
 
 window.StartorchSpineStage = (() => {
   const cache = new Map(); // charId -> { skeletonData, atlas, bounds, defaultAnim }
+  const inFlight = new Map(); // charId -> Promise (deduplicates silent preload vs active click)
   const thumbnailCache = new Map();
 
   let canvas = null;
@@ -128,88 +129,114 @@ window.StartorchSpineStage = (() => {
     });
   }
 
-  async function fetchCharacterAsset(charConfig, onProgress) {
+  async function fetchCharacterAsset(charConfig, onProgress, { silent = false } = {}) {
     if (cache.has(charConfig.id)) {
       return cache.get(charConfig.id);
     }
 
-    const baseDir = charConfig.spineDir;
-    const atlasUrl = `${baseDir}/${charConfig.atlasFile}`;
-    const skelUrl = `${baseDir}/${charConfig.skelFile}`;
-
-    if (onProgress) onProgress('Mengunduh skeleton & atlas Spine 4.1...');
-
-    const [atlasRes, skelRes] = await Promise.all([
-      fetch(encodeURI(atlasUrl)),
-      fetch(encodeURI(skelUrl))
-    ]);
-
-    if (!atlasRes.ok) throw new Error(`Atlas tidak ditemukan (${atlasRes.status})`);
-    if (!skelRes.ok) throw new Error(`Skeleton tidak ditemukan (${skelRes.status})`);
-
-    const [atlasText, skelBuffer] = await Promise.all([
-      atlasRes.text(),
-      skelRes.arrayBuffer()
-    ]);
-
-    const atlas = new spine.TextureAtlas(atlasText);
-
-    if (onProgress) {
-      onProgress(`Memuat ${atlas.pages.length} tekstur HD Live2D...`);
+    if (inFlight.has(charConfig.id)) {
+      if (onProgress) onProgress('Menyelesaikan unduhan Live2D...');
+      return inFlight.get(charConfig.id);
     }
 
-    const images = await Promise.all(
-      atlas.pages.map((page) => loadImage(`${baseDir}/${page.name}`))
-    );
+    const loadPromise = (async () => {
+      const baseDir = charConfig.spineDir;
+      const atlasUrl = `${baseDir}/${charConfig.atlasFile}`;
+      const skelUrl = `${baseDir}/${charConfig.skelFile}`;
+      const fetchOpts = silent ? { priority: 'low' } : undefined;
 
-    spine.GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true;
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    atlas.pages.forEach((page, idx) => {
-      const texture = new spine.GLTexture(context, images[idx], false);
-      texture.setFilters(page.minFilter, page.magFilter);
-      texture.setWraps(page.uWrap, page.vWrap);
-      page.setTexture(texture);
-    });
+      if (onProgress) onProgress('Mengunduh skeleton & atlas Spine 4.1...');
 
-    const attachmentLoader = new spine.AtlasAttachmentLoader(atlas);
-    const skeletonBinary = new spine.SkeletonBinary(attachmentLoader);
-    const skeletonData = skeletonBinary.readSkeletonData(new Uint8Array(skelBuffer));
+      const [atlasRes, skelRes] = await Promise.all([
+        fetch(encodeURI(atlasUrl), fetchOpts),
+        fetch(encodeURI(skelUrl), fetchOpts)
+      ]);
 
-    const animList = skeletonData.animations.map((a) => `${a.name} (${a.duration.toFixed(2)}s)`);
-    console.info(
-      `[PE-LAB Spine] ${charConfig.name} (${charConfig.id}) | ver ${skeletonData.version} | animations:`,
-      animList
-    );
+      if (!atlasRes.ok) throw new Error(`Atlas tidak ditemukan (${atlasRes.status})`);
+      if (!skelRes.ok) throw new Error(`Skeleton tidak ditemukan (${skelRes.status})`);
 
-    const probeSkeleton = new spine.Skeleton(skeletonData);
-    probeSkeleton.setToSetupPose();
-    const probeState = new spine.AnimationState(new spine.AnimationStateData(skeletonData));
-    const idleAnim = skeletonData.findAnimation('idle') || skeletonData.animations[0];
-    if (idleAnim) {
-      probeState.setAnimation(0, idleAnim.name, true);
-      probeState.update(0.05);
-      probeState.apply(probeSkeleton);
+      const [atlasText, skelBuffer] = await Promise.all([
+        atlasRes.text(),
+        skelRes.arrayBuffer()
+      ]);
+
+      const atlas = new spine.TextureAtlas(atlasText);
+
+      if (onProgress) {
+        onProgress(`Memuat ${atlas.pages.length} tekstur HD Live2D...`);
+      }
+
+      const images = await Promise.all(
+        atlas.pages.map((page) => loadImage(`${baseDir}/${page.name}`))
+      );
+
+      spine.GLTexture.DISABLE_UNPACK_PREMULTIPLIED_ALPHA_WEBGL = true;
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      atlas.pages.forEach((page, idx) => {
+        const texture = new spine.GLTexture(context, images[idx], false);
+        texture.setFilters(page.minFilter, page.magFilter);
+        texture.setWraps(page.uWrap, page.vWrap);
+        page.setTexture(texture);
+      });
+
+      const attachmentLoader = new spine.AtlasAttachmentLoader(atlas);
+      const skeletonBinary = new spine.SkeletonBinary(attachmentLoader);
+      const skeletonData = skeletonBinary.readSkeletonData(new Uint8Array(skelBuffer));
+
+      if (!silent) {
+        const animList = skeletonData.animations.map((a) => `${a.name} (${a.duration.toFixed(2)}s)`);
+        console.info(
+          `[PE-LAB Spine] ${charConfig.name} (${charConfig.id}) | ver ${skeletonData.version} | animations:`,
+          animList
+        );
+      }
+
+      const probeSkeleton = new spine.Skeleton(skeletonData);
+      probeSkeleton.setToSetupPose();
+      const probeState = new spine.AnimationState(new spine.AnimationStateData(skeletonData));
+      const idleAnim = skeletonData.findAnimation('idle') || skeletonData.animations[0];
+      if (idleAnim) {
+        probeState.setAnimation(0, idleAnim.name, true);
+        probeState.update(0.05);
+        probeState.apply(probeSkeleton);
+      }
+      probeSkeleton.updateWorldTransform();
+
+      const offset = new spine.Vector2();
+      const size = new spine.Vector2();
+      probeSkeleton.getBounds(offset, size, []);
+
+      const entry = {
+        skeletonData,
+        atlas,
+        bounds: {
+          x: offset.x,
+          y: offset.y,
+          width: size.x,
+          height: size.y
+        },
+        defaultAnim: idleAnim ? idleAnim.name : null
+      };
+
+      cache.set(charConfig.id, entry);
+      return entry;
+    })();
+
+    inFlight.set(charConfig.id, loadPromise);
+    try {
+      return await loadPromise;
+    } finally {
+      inFlight.delete(charConfig.id);
     }
-    probeSkeleton.updateWorldTransform();
+  }
 
-    const offset = new spine.Vector2();
-    const size = new spine.Vector2();
-    probeSkeleton.getBounds(offset, size, []);
-
-    const entry = {
-      skeletonData,
-      atlas,
-      bounds: {
-        x: offset.x,
-        y: offset.y,
-        width: size.x,
-        height: size.y
-      },
-      defaultAnim: idleAnim ? idleAnim.name : null
-    };
-
-    cache.set(charConfig.id, entry);
-    return entry;
+  async function preloadCharacter(charConfig) {
+    if (!gl || !charConfig || cache.has(charConfig.id) || inFlight.has(charConfig.id)) return;
+    try {
+      await fetchCharacterAsset(charConfig, null, { silent: true });
+    } catch {
+      // Silent background preload failures should never disrupt the user
+    }
   }
 
   async function showCharacter(charConfig, { onProgress, onThumbnail } = {}) {
@@ -400,6 +427,7 @@ window.StartorchSpineStage = (() => {
   return {
     init,
     showCharacter,
+    preloadCharacter,
     captureSnapshot,
     setPointerNormalized,
     adjustZoom,
