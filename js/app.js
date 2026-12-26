@@ -106,7 +106,6 @@
     praiseCountLabel: document.getElementById('praise-count-label'),
     btnOverdriveTop: document.getElementById('btn-overdrive-top'),
 
-    btnBrandPelab: document.getElementById('btn-brand-pelab'),
     studentNameDisplay: document.getElementById('student-name-display'),
     btnStudentId: document.getElementById('btn-student-id'),
     btnRadio: document.getElementById('btn-radio'),
@@ -1448,7 +1447,6 @@
 
     // About / Origin Story / Credits Modal
     el.btnAbout.addEventListener('click', () => openModal(el.modalAbout));
-    el.btnBrandPelab.addEventListener('click', () => openModal(el.modalAbout));
     el.btnCloseAbout.addEventListener('click', () => closeModal(el.modalAbout));
     el.modalAbout.addEventListener('click', (e) => {
       if (e.target === el.modalAbout) closeModal(el.modalAbout);

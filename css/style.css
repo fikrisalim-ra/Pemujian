@@ -118,14 +118,15 @@ button, input {
 /* ---------- Top Campus Bar ---------- */
 
 .topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   z-index: 15;
 }
 
 .brand {
+  justify-self: start;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -136,6 +137,7 @@ button, input {
   border: 2px solid var(--cream-border);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-card);
+  max-width: 100%;
 }
 
 .brand-emblem-wrap {
@@ -173,21 +175,40 @@ button, input {
 }
 
 .brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: none;
   cursor: pointer;
+  text-decoration: none;
   font-family: var(--font-mono);
   font-size: 0.63rem;
   font-weight: 700;
-  padding: 2px 8px;
+  padding: 2px 8px 2px 4px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, var(--char-accent), var(--char-accent-2));
   color: #fff;
-  letter-spacing: 0.06em;
-  transition: background 0.4s ease, transform 0.16s ease;
+  letter-spacing: 0.05em;
+  transition: background 0.4s ease, transform 0.16s ease, box-shadow 0.2s ease;
 }
 
 .brand-pill:hover {
-  transform: scale(1.07);
+  transform: translateY(-1px) scale(1.05);
+  box-shadow: 0 4px 12px var(--char-glow);
+}
+
+.brand-pill-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.22);
+  flex-shrink: 0;
+}
+
+.brand-pill-ext {
+  font-size: 0.6rem;
+  opacity: 0.85;
 }
 
 .brand-sub {
@@ -198,11 +219,11 @@ button, input {
   line-height: 1;
 }
 
-/* Resonance Meter */
+/* Resonance Meter (strictly centered in topbar grid) */
 
 .meter-panel {
-  flex: 0 1 310px;
-  min-width: 210px;
+  justify-self: center;
+  width: clamp(235px, 24vw, 310px);
   padding: 7px 14px;
   background: var(--cream);
   backdrop-filter: blur(14px);
@@ -305,6 +326,7 @@ button, input {
 /* Top Right Controls */
 
 .top-actions {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -2149,6 +2171,33 @@ button, input {
 
 .origin-link:hover { transform: translateY(-1px) scale(1.03); }
 
+.pelab-portal-card {
+  background: linear-gradient(135deg, #162836, #1d3d4f, #26314c);
+  border: 1.5px solid rgba(116, 227, 154, 0.35);
+}
+
+.pelab-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 6px;
+  object-fit: contain;
+}
+
+.pelab-badge {
+  background: rgba(116, 227, 154, 0.2);
+  color: #86efac;
+}
+
+.pelab-link {
+  background: linear-gradient(135deg, #14b8a6, #f59e0b);
+}
+
+.inline-pill-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
 .about-section {
   background: #fff;
   border: 1.5px solid rgba(27, 36, 50, 0.09);
@@ -2238,7 +2287,25 @@ button, input {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ---------- Responsive (Tablet & Mobile) ---------- */
+/* ---------- Responsive (Laptop Narrow, Tablet & Mobile) ---------- */
+
+@media (max-width: 1200px) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .meter-panel {
+    order: 3;
+    flex: 1 1 100%;
+    width: min(100%, 420px);
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 6px 14px;
+  }
+}
 
 @media (max-width: 860px) {
   .app-shell {
@@ -2246,14 +2313,8 @@ button, input {
     gap: 6px;
   }
 
-  .topbar {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
   .meter-panel {
-    order: 3;
-    flex: 1 1 100%;
+    max-width: 100%;
     padding: 6px 12px;
   }
 
