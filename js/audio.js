@@ -13,6 +13,7 @@ window.StartorchAudio = (() => {
   let voiceEnabled = true;
   let bgmVolume = 0.34;
   let voiceVolume = 0.85;
+  let mobileDataSaver = false;
 
   // Smooth Ducking State (applies seamlessly to BOTH Local BGM & Fleet Snowfluff YT Radio)
   const DUCK_TARGET = 0.24;
@@ -214,6 +215,7 @@ window.StartorchAudio = (() => {
   });
 
   function warmNextBgmTrack() {
+    if (mobileDataSaver) return;
     const tracks = getTracks();
     if (tracks.length < 2) return;
     const conn = navigator.connection;
@@ -747,6 +749,9 @@ window.StartorchAudio = (() => {
   }
 
   return {
+    // Global mode
+    setMobileMode(v) { mobileDataSaver = !!v; },
+
     // SFX
     isEnabled: () => sfxEnabled,
     setEnabled: (v) => { sfxEnabled = !!v; },

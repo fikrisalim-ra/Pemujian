@@ -27,6 +27,7 @@ window.StartorchSpineStage = (() => {
   let loadToken = 0;
 
   let lastTime = 0;
+  let maxDprCap = 2;
   let zoomMode = 'portrait'; // 'portrait' | 'full'
   let userZoom = 1.0;
   let userPan = { x: 0, y: 0 };
@@ -73,8 +74,9 @@ window.StartorchSpineStage = (() => {
     };
   }
 
-  function init(canvasEl) {
+  function init(canvasEl, { maxDpr = 2 } = {}) {
     canvas = canvasEl;
+    maxDprCap = maxDpr;
     patchSpineAlphaBlending();
 
     context = new spine.ManagedWebGLRenderingContext(canvas, {
@@ -109,7 +111,7 @@ window.StartorchSpineStage = (() => {
 
   function resizeCanvas() {
     if (!canvas || !gl) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDprCap);
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.floor(rect.width * dpr));
     const h = Math.max(1, Math.floor(rect.height * dpr));

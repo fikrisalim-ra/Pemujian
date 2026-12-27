@@ -58,6 +58,9 @@
   }
 
   const state = {
+    isMobileMode: false,
+    hasBooted: false,
+    bgGridBuilt: false,
     studentName: localStorage.getItem(STORAGE_KEYS.name) || '',
     praiseCount: parseInt(localStorage.getItem(STORAGE_KEYS.count) || '0', 10) || 0,
     streak: computeDailyStreak(),
@@ -119,6 +122,7 @@
     btnSfx: document.getElementById('btn-sfx'),
     sfxIcon: document.getElementById('sfx-icon'),
     btnAbout: document.getElementById('btn-about'),
+    btnMobileMenu: document.getElementById('btn-mobile-menu'),
 
     btnMascot: document.getElementById('btn-mascot'),
     mascotBubble: document.getElementById('mascot-bubble'),
@@ -137,8 +141,10 @@
     btnMakeCard: document.getElementById('btn-make-card'),
     moodPills: Array.from(document.querySelectorAll('.mood-pill')),
 
+    rosterWrap: document.getElementById('roster-wrap'),
     rosterStrip: document.getElementById('roster-strip'),
     rosterProgressPill: document.getElementById('roster-progress-pill'),
+    btnRosterToggle: document.getElementById('btn-roster-toggle'),
     btnOpenDirectory: document.getElementById('btn-open-directory'),
     btnRosterPrev: document.getElementById('btn-roster-prev'),
     btnRosterNext: document.getElementById('btn-roster-next'),
@@ -216,6 +222,23 @@
     // About Modal
     modalAbout: document.getElementById('modal-about'),
     btnCloseAbout: document.getElementById('btn-close-about'),
+
+    // Mobile Soft-Gate & Quick Menu Sheet
+    modalMobile: document.getElementById('modal-mobile'),
+    btnMobileContinue: document.getElementById('btn-mobile-continue'),
+    btnMobileCopy: document.getElementById('btn-mobile-copy'),
+    modalMobileMenu: document.getElementById('modal-mobile-menu'),
+    btnCloseMobileMenu: document.getElementById('btn-close-mobile-menu'),
+    mmenuVoice: document.getElementById('mmenu-voice'),
+    mmenuVoiceState: document.getElementById('mmenu-voice-state'),
+    mmenuSfx: document.getElementById('mmenu-sfx'),
+    mmenuSfxState: document.getElementById('mmenu-sfx-state'),
+    mmenuJournal: document.getElementById('mmenu-journal'),
+    mmenuFavState: document.getElementById('mmenu-fav-state'),
+    mmenuZoom: document.getElementById('mmenu-zoom'),
+    mmenuZoomState: document.getElementById('mmenu-zoom-state'),
+    mmenuBg: document.getElementById('mmenu-bg'),
+    mmenuAbout: document.getElementById('mmenu-about'),
 
     toast: document.getElementById('toast')
   };
@@ -628,7 +651,8 @@
 
     return {
       kick(anchorIndex) {
-        if (started) return;
+        // Strictly disabled on mobile so L2D & BGs stay purely on-demand (saves mobile data & GPU RAM)
+        if (started || state.isMobileMode) return;
         started = true;
         run(anchorIndex);
       }
@@ -689,6 +713,7 @@
     el.favCountBadge.textContent = count;
     el.favCountBadge.classList.toggle('is-zero', count === 0);
     el.tabFavCount.textContent = count;
+    if (el.mmenuFavState) el.mmenuFavState.textContent = `${count} ❤️`;
   }
 
   function toggleCurrentFavorite() {
@@ -1115,6 +1140,13 @@
       `;
       btn.addEventListener('click', () => {
         state.hasInteracted = true;
+        if (state.isMobileMode && el.rosterWrap) {
+          el.rosterWrap.classList.remove('is-expanded');
+          if (el.btnRosterToggle) {
+            el.btnRosterToggle.setAttribute('aria-expanded', 'false');
+            el.btnRosterToggle.textContent = '▾ Daftar';
+          }
+        }
         selectCharacter(idx, { countAsPraise: true, playVoice: true });
       });
       el.rosterStrip.appendChild(btn);
@@ -1152,6 +1184,50 @@
       });
       el.directoryGrid.appendChild(card);
     });
+  }
+
+  function ensureBgGridBuilt() {
+    if (state.bgGridBuilt) return;
+    state.bgGridBuilt = true;
+    buildBgGrid();
+    // Sync active highlight with current BG
+    document.querySelectorAll('.bg-option').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.bgId === state.currentBgId);
+    });
+  }
+
+  function syncMobileMenuStates() {
+    const voiceOn = window.StartorchAudio.isVoiceEnabled();
+    const sfxOn = window.StartorchAudio.isEnabled();
+    const zoomMode = window.StartorchSpineStage.getZoomMode();
+
+    el.mmenuVoice.classList.toggle('is-off', !voiceOn);
+    el.mmenuVoiceState.textContent = voiceOn ? 'ON' : 'OFF';
+    el.mmenuSfx.classList.toggle('is-off', !sfxOn);
+    el.mmenuSfxState.textContent = sfxOn ? 'ON' : 'OFF';
+    el.mmenuZoomState.textContent = zoomMode === 'portrait' ? 'Portrait' : 'Full';
+    el.mmenuFavState.textContent = `${state.favorites.length} ❤️`;
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
   }
 
   function buildBgGrid() {
@@ -1385,12 +1461,17 @@
       showToast(on ? '🗣️ Suara karakter aktif' : '🔇 Suara karakter dimatikan');
     });
 
-    // Roster Carousel Arrows & Directory Modal
+    // Roster Carousel Arrows, Mobile Toggle & Directory Modal
     el.btnRosterPrev.addEventListener('click', () => {
       el.rosterStrip.scrollBy({ left: -260, behavior: 'smooth' });
     });
     el.btnRosterNext.addEventListener('click', () => {
       el.rosterStrip.scrollBy({ left: 260, behavior: 'smooth' });
+    });
+    el.btnRosterToggle.addEventListener('click', () => {
+      const expanded = el.rosterWrap.classList.toggle('is-expanded');
+      el.btnRosterToggle.setAttribute('aria-expanded', String(expanded));
+      el.btnRosterToggle.textContent = expanded ? '▴ Tutup' : '▾ Daftar';
     });
     el.btnOpenDirectory.addEventListener('click', () => {
       buildDirectoryGrid();
@@ -1491,8 +1572,11 @@
       saveStudentName('');
     });
 
-    // BG Picker Modal
-    el.btnBgPicker.addEventListener('click', () => openModal(el.modalBg));
+    // BG Picker Modal (lazy-builds 10 BG thumbnails only when opened)
+    el.btnBgPicker.addEventListener('click', () => {
+      ensureBgGridBuilt();
+      openModal(el.modalBg);
+    });
     el.btnCloseBg.addEventListener('click', () => closeModal(el.modalBg));
     el.modalBg.addEventListener('click', (e) => {
       if (e.target === el.modalBg) closeModal(el.modalBg);
@@ -1541,8 +1625,56 @@
       }
     });
 
+    // Mobile Soft-Gate Buttons
+    el.btnMobileContinue.addEventListener('click', () => {
+      state.hasInteracted = true;
+      closeModal(el.modalMobile);
+      bootApp();
+    });
+    el.btnMobileCopy.addEventListener('click', async () => {
+      const ok = await copyTextSafe(window.location.href);
+      showToast(ok ? '📋 Link tersalin! Kirim ke Discord/WA buat buka di PC~' : 'Salin link dari address bar browser ya~');
+    });
+
+    // Mobile Quick Menu Sheet
+    el.btnMobileMenu.addEventListener('click', () => {
+      syncMobileMenuStates();
+      openModal(el.modalMobileMenu);
+    });
+    el.btnCloseMobileMenu.addEventListener('click', () => closeModal(el.modalMobileMenu));
+    el.modalMobileMenu.addEventListener('click', (e) => {
+      if (e.target === el.modalMobileMenu) closeModal(el.modalMobileMenu);
+    });
+    el.mmenuVoice.addEventListener('click', () => {
+      el.btnVoice.click();
+      syncMobileMenuStates();
+    });
+    el.mmenuSfx.addEventListener('click', () => {
+      el.btnSfx.click();
+      syncMobileMenuStates();
+    });
+    el.mmenuJournal.addEventListener('click', () => {
+      closeModal(el.modalMobileMenu);
+      el.btnJournal.click();
+    });
+    el.mmenuZoom.addEventListener('click', () => {
+      el.btnZoom.click();
+      syncMobileMenuStates();
+    });
+    el.mmenuBg.addEventListener('click', () => {
+      closeModal(el.modalMobileMenu);
+      ensureBgGridBuilt();
+      openModal(el.modalBg);
+    });
+    el.mmenuAbout.addEventListener('click', () => {
+      closeModal(el.modalMobileMenu);
+      openModal(el.modalAbout);
+    });
+
     // Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
+      if (el.modalMobile.classList.contains('is-open')) return;
+
       const anyModalOpen =
         el.modalName.classList.contains('is-open') ||
         el.modalRadio.classList.contains('is-open') ||
@@ -1551,6 +1683,7 @@
         el.modalBg.classList.contains('is-open') ||
         el.modalCard.classList.contains('is-open') ||
         el.modalAbout.classList.contains('is-open') ||
+        el.modalMobileMenu.classList.contains('is-open') ||
         el.overdriveOverlay.classList.contains('is-open');
 
       if (e.key === 'Escape') {
@@ -1561,6 +1694,7 @@
         closeModal(el.modalBg);
         closeModal(el.modalCard);
         closeModal(el.modalAbout);
+        closeModal(el.modalMobileMenu);
         closeOverdrive();
         return;
       }
@@ -1580,25 +1714,31 @@
     });
   }
 
-  /* ---------- Bootstrap ---------- */
+  /* ---------- Bootstrap & Mobile Soft-Gate ---------- */
 
-  function init() {
-    el.studentNameDisplay.textContent = getDisplayName();
-    updateMeterUI();
-    updateFavUI();
+  function detectMobileMode() {
+    const narrow = window.matchMedia && window.matchMedia('(max-width: 820px)').matches;
+    const coarseTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 920;
+    return !!(narrow || coarseTouch);
+  }
+
+  function bootApp() {
+    if (state.hasBooted) return;
+    state.hasBooted = true;
+
     buildRoster();
-    buildBgGrid();
     buildBgmList();
     buildFleetList();
     updateBgmUI();
     updateFleetUI();
-    bindEvents();
 
-    // Preload & auto-play default Campus BGM (Somber Starflash) immediately on page open
+    // Start default Campus BGM (Somber Starflash) — on mobile this fires right inside the user's "Continue" click!
     window.StartorchAudio.startDefaultBgm();
 
     try {
-      window.StartorchSpineStage.init(el.spineCanvas);
+      window.StartorchSpineStage.init(el.spineCanvas, {
+        maxDpr: state.isMobileMode ? 1.5 : 2
+      });
     } catch (err) {
       console.error(err);
       el.loaderText.textContent = 'WebGL tidak aktif di browser ini';
@@ -1623,6 +1763,24 @@
       setTimeout(() => {
         openModal(el.modalName);
       }, 450);
+    }
+  }
+
+  function init() {
+    state.isMobileMode = detectMobileMode();
+    window.StartorchAudio.setMobileMode(state.isMobileMode);
+
+    el.studentNameDisplay.textContent = getDisplayName();
+    updateMeterUI();
+    updateFavUI();
+    bindEvents();
+
+    if (state.isMobileMode) {
+      // Hold ALL heavy assets (L2D WebGL, BG images, BGM MP3, silent preload) until user dismisses Mobile Soft-Gate!
+      el.l2dLoader.classList.remove('is-visible');
+      openModal(el.modalMobile);
+    } else {
+      bootApp();
     }
   }
 

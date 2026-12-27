@@ -8,7 +8,6 @@
   <meta name="description"
     content="PEMUJIAN — Proyek fan-made dari PE-LAB (Personal Experiment - Lab) bertema Startorch Academy (Wuthering Waves) dengan Live2D Spine, Voice, & Campus Radio." />
   <link rel="icon" type="image/png" href="FleetSnowfluff-Favicon.png" />
-  <link rel="preload" as="audio" href="BGM/Somber%20Starflash%20%5Bdqlx9Z0w6VY%5D.mp3" />
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -87,30 +86,34 @@
           <span id="radio-icon">🎵</span>
         </button>
 
-        <button type="button" id="btn-voice" class="icon-btn is-on" title="Suara Karakter (ON/OFF)" aria-pressed="true">
+        <button type="button" id="btn-voice" class="icon-btn is-on desktop-only-btn" title="Suara Karakter (ON/OFF)" aria-pressed="true">
           <span id="voice-icon">🗣️</span>
         </button>
 
-        <button type="button" id="btn-journal" class="icon-btn icon-btn-badge"
+        <button type="button" id="btn-journal" class="icon-btn icon-btn-badge desktop-only-btn"
           title="Jurnal Pujian (Riwayat & Favorit)">
           <span>📖</span>
           <span class="mini-count is-zero" id="fav-count-badge">0</span>
         </button>
 
-        <button type="button" id="btn-zoom" class="icon-btn" title="Ganti framing (Portrait / Full)">
+        <button type="button" id="btn-zoom" class="icon-btn desktop-only-btn" title="Ganti framing (Portrait / Full)">
           <span id="zoom-icon">🔍</span>
         </button>
 
-        <button type="button" id="btn-bg-picker" class="icon-btn" title="Ganti lokasi kampus (BG)">
+        <button type="button" id="btn-bg-picker" class="icon-btn desktop-only-btn" title="Ganti lokasi kampus (BG)">
           <span>🏫</span>
         </button>
 
-        <button type="button" id="btn-sfx" class="icon-btn is-on" title="Efek suara UI (ON/OFF)" aria-pressed="true">
+        <button type="button" id="btn-sfx" class="icon-btn is-on desktop-only-btn" title="Efek suara UI (ON/OFF)" aria-pressed="true">
           <span id="sfx-icon">🔊</span>
         </button>
 
-        <button type="button" id="btn-about" class="icon-btn" title="Tentang PE-LAB, Origin Story & Credits">
+        <button type="button" id="btn-about" class="icon-btn desktop-only-btn" title="Tentang PE-LAB, Origin Story & Credits">
           <span>ℹ️</span>
+        </button>
+
+        <button type="button" id="btn-mobile-menu" class="icon-btn mobile-only-btn" title="Menu & Pengaturan" aria-label="Buka Menu">
+          <span>☰</span>
         </button>
       </div>
     </header>
@@ -225,17 +228,20 @@
       </div>
 
       <!-- Upgraded 13-Character Portrait Roster Selector -->
-      <div class="roster-wrap">
+      <div class="roster-wrap" id="roster-wrap">
         <div class="roster-header">
           <div class="roster-title-group">
-            <span class="roster-title">🎓 WARGA STARTORCH ACADEMY (13)</span>
+            <span class="roster-title">🎓 WARGA STARTORCH (13)</span>
             <span class="roster-progress-pill" id="roster-progress-pill" title="Jumlah warga yang sudah memujimu">1 / 13
               Terkumpul</span>
           </div>
           <div class="roster-header-actions">
             <span class="roster-tip">Pakai ← / → untuk pindah</span>
+            <button type="button" id="btn-roster-toggle" class="btn-directory mobile-only-btn" aria-expanded="false">
+              ▾ Daftar
+            </button>
             <button type="button" id="btn-open-directory" class="btn-directory">
-              📋 Direktori Warga
+              📋 Direktori
             </button>
           </div>
         </div>
@@ -492,6 +498,85 @@
             </li>
           </ul>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Soft-Gate Notice Modal (Holds ALL heavy downloads until dismissed!) -->
+  <div class="modal-backdrop modal-mobile-gate" id="modal-mobile" aria-hidden="true">
+    <div class="modal-box modal-mobile-box">
+      <div class="id-card-banner mobile-gate-banner">
+        <img src="FleetSnowfluff-Favicon.png" alt="Fleet Snowfluff" class="mobile-gate-mascot" />
+        <div>
+          <span class="id-banner-tag">PE-LAB · INFO PERANGKAT</span>
+          <h2 class="id-banner-title">Lebih Mantap di Desktop~ 💻</h2>
+        </div>
+      </div>
+
+      <div class="modal-form mobile-gate-body">
+        <p class="modal-desc">
+          Psst! Web <strong>PEMUJIAN</strong> ini dirancang utama buat layar <strong>Laptop / PC</strong> biar
+          animasi Live2D Spine HD &amp; tampilan Startorch Academy-nya maksimal.
+        </p>
+        <div class="mobile-gate-note">
+          <span>📱 <strong>Mode HP Hemat Kuota:</strong> Aset Live2D &amp; musik ditahan dulu sampai kamu klik lanjut. Preload otomatis juga dimatikan biar RAM &amp; kuota HP-mu aman!</span>
+        </div>
+
+        <div class="mobile-gate-actions">
+          <button type="button" id="btn-mobile-continue" class="btn-primary mobile-btn-full">
+            📱 Tetap Lanjut (Mode HP) ✨
+          </button>
+          <button type="button" id="btn-mobile-copy" class="btn-secondary mobile-btn-full">
+            📋 Salin Link untuk Buka di PC
+          </button>
+        </div>
+
+        <a href="https://fikrisalim-ra.github.io/PE-LAB/" target="_blank" rel="noopener noreferrer" class="mobile-pelab-foot">
+          <img src="MornyeHairPin-PE-Lab.avif" alt="" class="inline-pill-icon" />
+          <span>Lihat proyek PE-LAB lainnya ↗</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Quick Menu Sheet (Only accessible on mobile screens <= 820px) -->
+  <div class="modal-backdrop" id="modal-mobile-menu" aria-hidden="true">
+    <div class="modal-box modal-sheet-box">
+      <div class="modal-head">
+        <h3>☰ Menu Startorch</h3>
+        <button type="button" id="btn-close-mobile-menu" class="btn-close-round" aria-label="Tutup">✕</button>
+      </div>
+      <div class="mobile-menu-grid">
+        <button type="button" class="mmenu-item" id="mmenu-voice">
+          <span class="mmenu-icon">🗣️</span>
+          <span class="mmenu-label">Suara VA</span>
+          <span class="mmenu-state" id="mmenu-voice-state">ON</span>
+        </button>
+        <button type="button" class="mmenu-item" id="mmenu-sfx">
+          <span class="mmenu-icon">🔊</span>
+          <span class="mmenu-label">Efek UI</span>
+          <span class="mmenu-state" id="mmenu-sfx-state">ON</span>
+        </button>
+        <button type="button" class="mmenu-item" id="mmenu-journal">
+          <span class="mmenu-icon">📖</span>
+          <span class="mmenu-label">Jurnal</span>
+          <span class="mmenu-state" id="mmenu-fav-state">0 ❤️</span>
+        </button>
+        <button type="button" class="mmenu-item" id="mmenu-zoom">
+          <span class="mmenu-icon">🔍</span>
+          <span class="mmenu-label">Framing</span>
+          <span class="mmenu-state" id="mmenu-zoom-state">Portrait</span>
+        </button>
+        <button type="button" class="mmenu-item" id="mmenu-bg">
+          <span class="mmenu-icon">🏫</span>
+          <span class="mmenu-label">Lokasi BG</span>
+          <span class="mmenu-state">10 BG</span>
+        </button>
+        <button type="button" class="mmenu-item" id="mmenu-about">
+          <span class="mmenu-icon">ℹ️</span>
+          <span class="mmenu-label">Tentang</span>
+          <span class="mmenu-state">PE-LAB</span>
+        </button>
       </div>
     </div>
   </div>
