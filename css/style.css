@@ -2459,6 +2459,8 @@ button, input {
   }
 
   .brand {
+    grid-column: 1;
+    grid-row: 1;
     justify-self: start;
     min-width: 0;
     max-width: 100%;
@@ -2501,6 +2503,8 @@ button, input {
   }
 
   .top-actions {
+    grid-column: 2;
+    grid-row: 1;
     justify-self: end;
     flex-shrink: 0;
     gap: 5px;
@@ -2538,6 +2542,7 @@ button, input {
   /* Ultra-slim 1-row Resonance Bar on mobile */
   .meter-panel {
     grid-column: 1 / -1;
+    grid-row: 2;
     order: unset;
     width: 100%;
     max-width: 100%;
@@ -2736,7 +2741,7 @@ button, input {
     white-space: nowrap;
   }
 
-  #same-char-label {
+  .same-char-from {
     display: none;
   }
 
