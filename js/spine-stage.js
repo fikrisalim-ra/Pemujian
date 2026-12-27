@@ -352,13 +352,15 @@ window.StartorchSpineStage = (() => {
     const aspect = canvasW / canvasH;
 
     const isPortrait = zoomMode === 'portrait';
-    const viewH = b.height * getEffectiveScale();
+    // Give narrow mobile/portrait stages subtle extra headroom so character heads stay below top badges
+    const narrowFactor = aspect < 0.95 ? (0.95 - aspect) : 0;
+    const viewH = b.height * getEffectiveScale() * (1 + narrowFactor * 0.22);
     const viewW = viewH * aspect;
 
     const xBias = frameCfg.xOffset || 0;
-    const yBias = isPortrait
+    const yBias = (isPortrait
       ? (frameCfg.portraitYOffset ?? 0.14)
-      : (frameCfg.fullYOffset ?? 0.01);
+      : (frameCfg.fullYOffset ?? 0.01)) + narrowFactor * 0.07;
 
     const centerX = b.x + b.width * 0.5 + b.width * xBias + userPan.x - smoothPointer.x * (b.width * 0.016);
     const centerY = b.y + b.height * 0.5 + b.height * yBias + userPan.y + smoothPointer.y * (b.height * 0.011);

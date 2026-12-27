@@ -2434,7 +2434,7 @@ button, input {
 
 @media (max-width: 820px) {
   .app-shell {
-    padding: 7px 9px 8px;
+    padding: 6px 9px 8px;
     gap: 5px;
   }
 
@@ -2450,32 +2450,74 @@ button, input {
     display: inline-flex;
   }
 
+  /* Compact 1-row header (Brand left + Resonator/Music/Burger right) + slim Resonance bar below */
   .topbar {
-    gap: 6px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 6px;
   }
 
   .brand {
-    padding: 5px 10px 5px 6px;
-    gap: 7px;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 8px 4px 5px;
+    gap: 6px;
   }
 
   .brand-emblem-wrap {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .brand-emblem {
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
+  }
+
+  .brand-title-row {
+    gap: 5px;
   }
 
   .brand-title {
-    font-size: 0.98rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.02em;
+  }
+
+  .brand-pill {
+    padding: 2px 6px 2px 3px;
+    font-size: 0.56rem;
+    gap: 3px;
+  }
+
+  .brand-pill-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .brand-pill-ext {
+    display: none;
+  }
+
+  .top-actions {
+    justify-self: end;
+    flex-shrink: 0;
+    gap: 5px;
   }
 
   .chip-btn {
-    padding: 4px 9px 4px 5px;
-    font-size: 0.78rem;
+    height: 34px;
+    padding: 3px 8px 3px 4px;
+    gap: 5px;
+    font-size: 0.74rem;
+  }
+
+  .chip-student span#student-name-display {
+    max-width: 66px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .chip-avatar {
@@ -2483,28 +2525,44 @@ button, input {
     height: 22px;
   }
 
-  .icon-btn {
-    width: 35px;
-    height: 35px;
-    font-size: 0.92rem;
+  .chip-edit {
+    font-size: 0.68rem;
   }
 
-  /* Ultra-slim 1-row Resonance Bar on mobile so Live2D gets max vertical space */
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.9rem;
+  }
+
+  /* Ultra-slim 1-row Resonance Bar on mobile */
   .meter-panel {
-    order: 3;
-    flex: 1 1 100%;
+    grid-column: 1 / -1;
+    order: unset;
+    width: 100%;
     max-width: 100%;
-    padding: 5px 10px;
-    border-radius: 13px;
+    margin: 0;
+    padding: 4px 9px;
+    border-radius: 12px;
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
 
   .meter-meta {
     margin: 0;
     gap: 5px;
+    font-size: 0.64rem;
+  }
+
+  .meter-right-meta {
+    gap: 5px;
+  }
+
+  .streak-pill {
+    font-size: 0.58rem;
+    padding: 1px 6px;
   }
 
   .meter-label {
@@ -2512,7 +2570,7 @@ button, input {
   }
 
   .meter-track {
-    height: 7px;
+    height: 6px;
   }
 
   .meter-foot {
@@ -2525,21 +2583,46 @@ button, input {
 
   .btn-overdrive-mini {
     padding: 2px 8px;
-    font-size: 0.66rem;
+    font-size: 0.64rem;
   }
 
-  /* Compact stage badges */
+  /* Compact single-line stage badges so they stay clear of character head */
   .stage-left-badges {
+    top: 2px;
+    left: 2px;
     flex-direction: row;
-    flex-wrap: wrap;
-    max-width: calc(100% - 50px);
+    flex-wrap: nowrap;
+    align-items: center;
+    max-width: calc(100% - 44px);
     gap: 4px;
   }
 
   .location-badge,
   .now-playing-pill {
-    padding: 3px 8px;
-    font-size: 0.66rem;
+    padding: 3px 7px;
+    font-size: 0.62rem;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .location-badge {
+    flex-shrink: 0;
+  }
+
+  .now-playing-pill {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  #np-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .loc-dot {
+    width: 6px;
+    height: 6px;
   }
 
   .loc-mode {
@@ -2547,26 +2630,28 @@ button, input {
   }
 
   .mascot-float {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
+    top: 2px;
+    right: 2px;
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
     padding: 3px;
   }
 
   .mascot-float img {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
 
   .mascot-bubble {
-    right: 44px;
-    font-size: 0.72rem;
+    right: 40px;
+    font-size: 0.7rem;
     padding: 4px 9px;
   }
 
   .l2d-container {
-    height: calc(100% + 46px);
-    margin-bottom: -42px;
+    height: calc(100% + 42px);
+    margin-bottom: -38px;
   }
 
   .tap-hint,
@@ -2580,7 +2665,7 @@ button, input {
 
   /* Compact dialogue card */
   .bottom-dock {
-    gap: 6px;
+    gap: 5px;
   }
 
   .dialogue-card {
@@ -2594,7 +2679,7 @@ button, input {
   }
 
   .char-name {
-    font-size: 1.05rem;
+    font-size: 1.02rem;
   }
 
   .mood-pills {
@@ -2624,26 +2709,29 @@ button, input {
   }
 
   .dialogue-text {
-    font-size: 0.88rem;
+    font-size: 0.87rem;
     line-height: 1.46;
   }
 
   .dialogue-actions {
-    gap: 6px;
+    gap: 5px;
     flex-wrap: nowrap;
+    align-items: stretch;
   }
 
   .btn-praise-main {
     flex: 1 1 auto;
-    padding: 8px 12px;
-    font-size: 0.86rem;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 0.84rem;
     border-radius: 12px;
   }
 
   .btn-secondary {
-    flex: 0 1 auto;
-    padding: 8px 10px;
-    font-size: 0.76rem;
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.75rem;
     border-radius: 12px;
     white-space: nowrap;
   }
@@ -2658,16 +2746,18 @@ button, input {
   }
 
   .btn-icon-soft {
-    width: 35px;
-    height: 35px;
+    width: 36px;
+    height: 36px;
     border-radius: 11px;
     font-size: 0.94rem;
   }
 
   .btn-outline {
-    padding: 7px 10px;
-    font-size: 0.76rem;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.74rem;
     border-radius: 11px;
+    white-space: nowrap;
   }
 
   /* Collapsible compact roster bar on mobile */
@@ -2678,6 +2768,31 @@ button, input {
 
   .roster-header {
     margin-bottom: 0;
+    gap: 6px;
+  }
+
+  .roster-title-group {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .roster-title {
+    font-size: 0.62rem;
+  }
+
+  .roster-progress-pill {
+    font-size: 0.58rem;
+    padding: 1px 6px;
+  }
+
+  .roster-header-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .btn-directory {
+    font-size: 0.68rem;
+    padding: 3px 8px;
   }
 
   .roster-wrap.is-expanded .roster-header {
@@ -2712,14 +2827,67 @@ button, input {
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 440px) {
+  .brand {
+    padding: 4px 7px 4px 4px;
+    gap: 5px;
+  }
+
+  .brand-emblem-wrap {
+    width: 26px;
+    height: 26px;
+  }
+
+  .brand-emblem {
+    width: 16px;
+    height: 16px;
+  }
+
+  .brand-title {
+    font-size: 0.82rem;
+  }
+
+  .brand-pill {
+    padding: 1.5px 5px 1.5px 3px;
+    font-size: 0.52rem;
+  }
+
+  .brand-pill-icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .top-actions {
+    gap: 4px;
+  }
+
+  .chip-btn {
+    height: 32px;
+    padding: 3px 7px 3px 4px;
+    gap: 4px;
+    font-size: 0.7rem;
+  }
+
+  .chip-avatar {
+    width: 20px;
+    height: 20px;
+  }
+
   .chip-student span#student-name-display {
-    max-width: 60px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 48px;
+  }
+
+  .chip-edit {
+    display: none;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
   }
 
   .bg-grid { grid-template-columns: 1fr; }
-  .btn-outline { font-size: 0.72rem; padding: 7px 8px; }
+  .btn-outline { font-size: 0.7rem; padding: 0 8px; }
+  .roster-progress-pill { display: none; }
 }
